@@ -35,13 +35,13 @@ description: "Task list for Rooty Desktop SSH Client"
 - [X] T007 [P] Create the OpenSSH container fixture (target + jump host, password-only host, unknown-key host; shells use `PS1="ROOTY-PROMPT> "` for SC-003 timing, research R35) in `tests/fixtures/sshd/up.sh`
 - [X] T008 [P] Create fixtures `tests/fixtures/themes/{valid,invalid}/`, `tests/fixtures/keymaps/{valid,mixed-invalid}.toml`, `tests/fixtures/settings/corrupt.toml`, `tests/fixtures/updates/` (signed, tampered, rotation seq 1, replayed seq 1, reinstall notice, hanging build), and `tests/fixtures/fill-disk.sh`
 - [ ] T009 [P] Spike: GPUI + gpui-component accessibility (roles, table semantics, notice and throttled announcements, 200% scaling) with VoiceOver, Narrator/NVDA, Orca; record in `docs/adr/0008-accessibility-spike.md` (research R5)
-- [ ] T010 [P] Spike: terminal element on alacritty_terminal + portable-pty incl. Windows ConPTY; record in `docs/adr/0002-terminal-stack.md` (research R4)
-- [ ] T011 [P] Spike: `SSH_ASKPASS` on Windows OpenSSH and cross-session single-instance detection per OS; record in `docs/adr/0004-single-instance.md` (research R8, R18)
+- [X] T010 [P] Spike: terminal element on alacritty_terminal + portable-pty incl. Windows ConPTY; record in `docs/adr/0002-terminal-stack.md` (research R4)
+- [X] T011 [P] Spike: `SSH_ASKPASS` on Windows OpenSSH and cross-session single-instance detection per OS; record in `docs/adr/0004-single-instance.md` (research R8, R18)
 - [ ] T012 [P] Spike: tray on GNOME/KDE/Windows/macOS and `rooty://` registration per package incl. AppImage opt-in; record in `docs/adr/0009-tray-and-links.md` (research R12, R26)
 - [ ] T013 [P] Spike: AZERTY/QWERTZ shortcut matching and OS accent/high-contrast reading; record in `docs/adr/0010-keyboard-and-appearance.md` (research R19, R21)
 - [X] T014 [P] Spike: keep-alive detection of dead sessions after sleep (≤ 15 s) without overriding user keep-alives; record in `docs/adr/0011-session-liveness.md` (research R23)
 - [ ] T015 [P] Spike: Flatpak running host `ssh` via `flatpak-spawn --host` with a PTY, askpass wrapper, finish-args review with Flathub, own-repo fallback; record in `docs/adr/0007-flatpak.md` (research R29)
-- [ ] T016 [P] Spike: update watchdog and rollback with a build that hangs and one that crashes at start (Windows launcher, macOS, AppImage); record in `docs/adr/0003-updater.md` (research R13, R30)
+- [X] T016 [P] Spike: update watchdog and rollback with a build that hangs and one that crashes at start (Windows launcher, macOS, AppImage); record in `docs/adr/0003-updater.md` (research R13, R30)
 
 **Checkpoint**: Stop and re-plan if any spike fails (plan.md §Implementation Phasing)
 
