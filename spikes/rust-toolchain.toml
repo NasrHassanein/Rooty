@@ -1,0 +1,3 @@
+# GPUI tracks the latest stable Rust; the spikes measure that, not our MSRV.
+[toolchain]
+channel = "stable"
