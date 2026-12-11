@@ -10,12 +10,24 @@ use std::io::{Read, Write};
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
-use alacritty_terminal::event::VoidListener;
+use alacritty_terminal::event::{Event, EventListener};
 use alacritty_terminal::grid::Dimensions;
 use alacritty_terminal::index::{Column, Line, Point};
 use alacritty_terminal::term::{Config, Term};
 use alacritty_terminal::vte::ansi::{Color, NamedColor, Processor};
 use portable_pty::{CommandBuilder, PtySize, native_pty_system};
+
+/// Collects replies the terminal wants to send back to the program (cursor-position and
+/// device-attribute reports). ConPTY waits for the cursor-position reply before it
+/// forwards any output, so these must be written back to the PTY.
+struct Replies(mpsc::Sender<String>);
+impl EventListener for Replies {
+    fn send_event(&self, event: Event) {
+        if let Event::PtyWrite(text) = event {
+            let _ = self.0.send(text);
+        }
+    }
+}
 
 struct Size {
     cols: usize,
@@ -42,6 +54,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut input = None;
     let mut input2: Option<String> = None;
     let mut seconds = 6u64;
+    let mut winch = false;
     while let Some(a) = args.first().cloned() {
         match a.as_str() {
             "--input" => {
@@ -51,6 +64,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             "--input2" => {
                 input2 = Some(args[1].clone());
                 args.drain(..2);
+            }
+            "--winch" => {
+                winch = true;
+                args.remove(0);
             }
             "--seconds" => {
                 seconds = args[1].parse()?;
@@ -87,7 +104,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
     });
 
-    let mut term = Term::new(Config::default(), &Size { cols: 80, lines: 24 }, VoidListener);
+    let (reply_tx, reply_rx) = mpsc::channel::<String>();
+    let mut term = Term::new(Config::default(), &Size { cols: 80, lines: 24 }, Replies(reply_tx));
+    let mut replies = 0usize;
     let mut parser: Processor = Processor::new();
     let mut typed = false;
     let mut resized = false;
@@ -100,6 +119,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             first_byte_ms.get_or_insert(started.elapsed().as_millis());
             bytes += chunk.len();
             parser.advance(&mut term, &chunk);
+        }
+        while let Ok(reply) = reply_rx.try_recv() {
+            writer.write_all(reply.as_bytes())?;
+            writer.flush()?;
+            replies += 1;
         }
         let t = started.elapsed();
         if !typed && t > Duration::from_secs(1) {
@@ -115,6 +139,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             pair.master.resize(PtySize { rows: 30, cols: 100, pixel_width: 0, pixel_height: 0 })?;
             term.resize(Size { cols: 100, lines: 30 });
             log("resized", "100x30");
+            // Flatpak: the host process is not in the PTY's foreground group, so tell the
+            // `flatpak-spawn` child, which forwards signals to it.
+            if winch {
+                if let Some(pid) = child.process_id() {
+                    let r = std::process::Command::new("kill").args([std::env::var("SPIKE_WINCH_SIGNAL").map(|s| format!("-{s}")).unwrap_or("-WINCH".into()), pid.to_string()]).status();
+                    log("sigwinch_sent", format!("pid={pid} {r:?}"));
+                }
+            }
         }
         if !typed2 && t > Duration::from_secs(3) {
             typed2 = true;
@@ -136,6 +168,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
     let _ = child.kill();
     log("bytes", bytes);
+    log("replies_written", replies);
     log("first_byte_ms", format!("{first_byte_ms:?}"));
     let grid = term.grid();
     log("grid", format!("{}x{}", grid.columns(), grid.screen_lines()));
