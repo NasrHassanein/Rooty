@@ -202,6 +202,7 @@ impl RootView {
                 if tabs.read(cx).model().is_empty() {
                     self.showing_hosts = true;
                 }
+                self.save_layout(cx);
                 cx.notify();
             }
         }
@@ -268,6 +269,7 @@ impl RootView {
     pub(super) fn quit(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let count = self.tabs.read(cx).live_sessions();
         if count == 0 {
+            self.quitting = true;
             self.flush_history();
             cx.quit();
             return;
@@ -287,6 +289,7 @@ impl RootView {
             vec![
                 Choice::close(i18n.tr("dialog-cancel", &[])),
                 Choice::new(i18n.tr("quit-confirm-ok", &[]), true, move |_, cx| {
+                    let _ = this.update(cx, |this, _| this.quitting = true);
                     tabs.update(cx, TabsView::close_all);
                     let _ = this.update(cx, |this, _| this.flush_history());
                     cx.quit();

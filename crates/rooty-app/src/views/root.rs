@@ -1,6 +1,8 @@
 //! The main window: notice area, host overview, session tabs, and the command palette
 //! overlay. Handles the workspace-wide actions (focus cycling, palette, quit).
 
+mod launch_requests;
+mod restore_offer;
 mod sessions;
 
 use std::path::PathBuf;
@@ -54,6 +56,12 @@ pub struct RootView {
     themes: rooty_settings::themes::Library,
     /// The overview is shown instead of the active terminal.
     showing_hosts: bool,
+    /// Where the tab layout is saved.
+    layout_store: crate::restore::LayoutStore,
+    /// Last run's layout until the restore offer was shown.
+    saved_layout: Option<rooty_settings::tab_layout::TabLayout>,
+    /// Quitting: closing tabs must not overwrite the saved layout.
+    quitting: bool,
     /// The settings sheet's content while it exists.
     settings_sheet: Option<(Entity<crate::views::settings::SettingsView>, Subscription)>,
     home: PathBuf,
@@ -124,6 +132,8 @@ impl RootView {
             )
         });
         let tab_events = cx.subscribe_in(&tabs, window, Self::on_tabs_event);
+        let (layout_store, saved_layout) =
+            crate::restore::LayoutStore::load(&state.paths.state, SystemTime::now());
         let (config_changed, changes) = async_channel::unbounded::<()>();
         cx.spawn(async move |this, cx| {
             while changes.recv().await.is_ok() {
@@ -149,6 +159,9 @@ impl RootView {
             themes: rooty_settings::themes::Library::default(),
             showing_hosts: true,
             settings_sheet: None,
+            layout_store,
+            saved_layout: Some(saved_layout),
+            quitting: false,
             home,
             watcher: None,
             config_changed,
@@ -158,6 +171,7 @@ impl RootView {
         me.reload_themes();
         me.start_sessions(window, cx);
         Self::start_history_timer(cx);
+        me.offer_restore_when_ready(window, cx);
         me.reload(cx);
         if welcome::show_at_start(&me.state.prefs) {
             me.show_welcome(&act::app::ShowWelcome, window, cx);

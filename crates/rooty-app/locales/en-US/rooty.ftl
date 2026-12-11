@@ -355,3 +355,26 @@ profile-deleted-hosts = { $count ->
     [one] The host { $hosts } now uses the Default profile.
    *[other] These hosts now use the Default profile: { $hosts }.
 }
+
+## Restoring tabs (FR-017d).
+restore-title = Reopen the tabs from last time?
+restore-body = { $count ->
+    [one] Connect to { $hosts } again.
+   *[other] Connect to these { $count } hosts again: { $hosts }.
+}
+restore-skipped = Not reopened because they are no longer in your SSH config: { $hosts }.
+restore-yes = Reopen
+restore-no = Not now
+restore-never = Don't ask again
+
+## Hosts requested at launch (FR-033, FR-033a).
+notice-unknown-hosts = { $count ->
+    [one] { $hosts } is not a host in your SSH config, so it was not opened.
+   *[other] These are not hosts in your SSH config, so they were not opened: { $hosts }.
+}
+link-rejected-not-rooty = it is not a rooty:// link
+link-rejected-form = only rooty://open/<host> is accepted, with nothing else in the link
+link-rejected-several = only one link can be opened at a time
+launch-confirm-title = Connect to { $alias }?
+launch-confirm-body = A link asks Rooty to connect to { $alias } ({ $hostname }). Connect only if you opened this link yourself.
+launch-confirm-ok = Connect

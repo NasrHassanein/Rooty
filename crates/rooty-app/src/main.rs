@@ -91,7 +91,16 @@ fn main() -> ExitCode {
         }
     };
 
-    run_ui(paths, i18n, level, requests);
+    run_ui(
+        paths,
+        i18n,
+        level,
+        Launched {
+            request,
+            rejected_link,
+            requests,
+        },
+    );
     ExitCode::SUCCESS
 }
 
@@ -109,12 +118,19 @@ fn init_logging(paths: &Paths) -> LevelSwitch {
     level
 }
 
-fn run_ui(
-    paths: Paths,
-    i18n: I18n,
-    level: LevelSwitch,
+/// What this launch asked for, and where later launches' requests arrive.
+struct Launched {
+    request: single_instance::Request,
+    rejected_link: Option<rooty_app::launch::LinkRejected>,
     requests: Option<std::sync::mpsc::Receiver<single_instance::Request>>,
-) {
+}
+
+fn run_ui(paths: Paths, i18n: I18n, level: LevelSwitch, launched: Launched) {
+    let Launched {
+        request,
+        rejected_link,
+        requests,
+    } = launched;
     let install = if in_flatpak() {
         InstallKind::Flatpak
     } else {
@@ -147,6 +163,12 @@ fn run_ui(
             },
             move |window, cx| {
                 let view = cx.new(|cx| RootView::new(state, os, window, cx));
+                view.update(cx, |v, cx| {
+                    if let Some(why) = rejected_link {
+                        v.link_rejected(why, cx);
+                    }
+                    v.handle_launch(request, window, cx);
+                });
                 follow_os_appearance(&view, cx);
                 cx.new(|cx| Root::new(view, window, cx))
             },
@@ -233,7 +255,12 @@ fn listen_for_launches(
                 hosts = request.hosts.len(),
                 "launch forwarded by a later start"
             );
-            let _ = window.update(cx, |_, window, _| window.activate_window());
+            let _ = window.update(cx, |root, window, cx| {
+                window.activate_window();
+                if let Ok(view) = root.view().clone().downcast::<RootView>() {
+                    view.update(cx, |v, cx| v.handle_launch(request, window, cx));
+                }
+            });
         }
     })
     .detach();

@@ -633,6 +633,14 @@ impl TabsView {
         cx.notify();
     }
 
+    /// Activates the tab at `index` and focuses its terminal (restore).
+    pub fn activate_at(&mut self, index: usize, window: &mut Window, cx: &mut Context<Self>) {
+        self.model.activate_index(index);
+        self.focus_active(window, cx);
+        cx.emit(TabsEvent::LayoutChanged);
+        cx.notify();
+    }
+
     fn focus_active(&self, window: &mut Window, cx: &mut Context<Self>) {
         if let Some(f) = self.active_terminal_focus(cx) {
             window.focus(&f, cx);
