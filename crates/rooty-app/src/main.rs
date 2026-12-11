@@ -27,12 +27,14 @@ static INSTANCE_LOCK: Mutex<Option<InstanceLock>> = Mutex::new(None);
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    let request = match startup::mode(|k| std::env::var_os(k), &args) {
+    let launch = match startup::mode(|k| std::env::var_os(k), &args) {
         // Implemented with saved secrets (T091). Until then, decline: `ssh` falls back to
         // its own prompt handling as if the prompt was cancelled.
         Mode::Askpass => return ExitCode::FAILURE,
-        Mode::App(request) => request,
+        Mode::App(launch) => launch,
     };
+    let rejected_link = launch.rejected_link;
+    let request = launch.request;
     update_guard_hook();
 
     let i18n = I18n::for_os().or_else(|_| I18n::new(None));
@@ -44,6 +46,9 @@ fn main() -> ExitCode {
         return ExitCode::FAILURE;
     };
     let level = init_logging(&paths);
+    if let Some(why) = rejected_link {
+        tracing::warn!(?why, "rooty:// link rejected at launch");
+    }
 
     let setup = Setup {
         state_dir: paths.state.clone(),

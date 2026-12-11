@@ -21,6 +21,7 @@ rooty-settings.workspace = true
 rooty-sshconfig.workspace = true
 rooty-inventory.workspace = true
 rooty-ssh.workspace = true
+url.workspace = true
 notify-debouncer-full.workspace = true
 serde.workspace = true
 serde_json.workspace = true

@@ -144,29 +144,29 @@ description: "Task list for Rooty Desktop SSH Client"
 
 ### Tests for User Story 2 (write first) ⚠️
 
-- [ ] T074 [P] [US2] Tests for ssh discovery, version ≥ 8.4 banner trigger, command builder for sessions/probes/`ssh -G`, keep-alive injection only when the host sets none, and the Flatpak host prefix in `crates/rooty-ssh/tests/command.rs` (FR-015, FR-015a, FR-017j; research R23, R29)
+- [X] T074 [P] [US2] Tests for ssh discovery, version ≥ 8.4 banner trigger, command builder for sessions/probes/`ssh -G`, keep-alive injection only when the host sets none, and the Flatpak host prefix in `crates/rooty-ssh/tests/command.rs` (FR-015, FR-015a, FR-017j; research R23, R29)
 - [ ] T075 [P] [US2] Contract tests for the askpass helper incl. per-session token, never for probes or a second launch, locked store with one unlock attempt then fallback in `crates/rooty-ssh/tests/askpass_contract.rs` (contracts/askpass-helper.md; FR-017, FR-017f)
-- [ ] T076 [P] [US2] Tests for host-key handling: unknown confirm and append honoring hashing, changed key blocks with old/new fingerprints and removal command, relaxed policies without prompts in `crates/rooty-ssh/tests/host_keys.rs` (FR-016, FR-016a, FR-016b, FR-016c)
+- [X] T076 [P] [US2] Tests for host-key handling: unknown confirm and append honoring hashing, changed key blocks with old/new fingerprints and removal command, relaxed policies without prompts in `crates/rooty-ssh/tests/host_keys.rs` (FR-016, FR-016a, FR-016b, FR-016c)
 - [ ] T077 [P] [US2] Tests for keyring credentials (opt-in save, account format, orphan listing, never auto-deleted) in `crates/rooty-ssh/tests/keyring.rs` (FR-017, FR-017f, FR-038)
 - [ ] T078 [P] [US2] Tests for the terminal sequence policy (OSC 52 ask/allow/deny, reads refused, state-reporting and local-action sequences ignored, capability reports allowed, hyperlink confirm) and paste warnings in `crates/rooty-terminal/tests/security.rs` (FR-017e)
 - [ ] T079 [P] [US2] Session state-machine tests incl. disconnect on `ssh` exit, reconnect only when host is in config, Enter to reconnect, no auto-reconnect in `crates/rooty-terminal/tests/session.rs` (FR-017b, FR-017h, FR-017j)
-- [ ] T080 [P] [US2] Tests for tab layout save/restore, skipped removed hosts, and tabs without the host in config not saved in `crates/rooty-settings/tests/tab_layout.rs` (FR-017d, FR-017h)
-- [ ] T081 [P] [US2] Contract tests for the history file: `running` records, 5-minute duration updates, `ended_unexpectedly` at start, 90-day pruning by date, future-dated records kept, clear per host/all in `crates/rooty-settings/tests/history.rs` (contracts/history-file.md; FR-017i)
+- [X] T080 [P] [US2] Tests for tab layout save/restore, skipped removed hosts, and tabs without the host in config not saved in `crates/rooty-settings/tests/tab_layout.rs` (FR-017d, FR-017h)
+- [X] T081 [P] [US2] Contract tests for the history file: `running` records, 5-minute duration updates, `ended_unexpectedly` at start, 90-day pruning by date, future-dated records kept, clear per host/all in `crates/rooty-settings/tests/history.rs` (contracts/history-file.md; FR-017i)
 - [ ] T082 [P] [US2] Contract tests for theme import in all four formats, rejection reasons, and the internal theme file in `crates/rooty-settings/tests/themes.rs` (contracts/theme-file.md; FR-017g)
 - [ ] T083 [P] [US2] Tests for appearance profiles, per-host terminal preferences, scrollback range and memory estimate, and profile fallback when deleted in `crates/rooty-settings/tests/profiles.rs` (FR-017e, FR-017g; SC-012)
 - [ ] T084 [P] [US2] Screen-reader throttling tests (≤ 1 announcement per 500 ms, > 20 lines/s summary, resume after 1 s quiet, toggle off) in `crates/rooty-terminal/tests/a11y_throttle.rs` (FR-010d)
-- [ ] T085 [P] [US2] Tests for launch requests: CLI aliases, `rooty://open/<alias>` validation, mandatory link confirmation, unknown-alias notice in `crates/rooty-app/tests/launch.rs` (FR-033a)
+- [X] T085 [P] [US2] Tests for launch requests: CLI aliases, `rooty://open/<alias>` validation, mandatory link confirmation, unknown-alias notice in `crates/rooty-app/tests/launch.rs` (FR-033a)
 - [ ] T086 [P] [US2] View-model tests for tabs: close confirmation, titles, "host no longer in config" and host-key markers, reconnect states, history view, credential page in `crates/rooty-app/tests/tabs.rs` (FR-016c, FR-017b, FR-017f, FR-017h, FR-017i)
 - [ ] T087 [P] [US2] View-model tests for the terminal settings page (font and cursor choices, scrollback range with memory estimate, theme import errors shown, profile create/delete, output-announcement toggle, per-host clipboard and paste choices) in `crates/rooty-app/tests/settings_terminal.rs` (FR-010d, FR-017e, FR-017g)
 - [ ] T088 [US2] Integration test against the sshd fixture: connect, jump host, unknown key, password prompt, failure reasons for every failure type incl. failing jump hop, disconnect/reconnect, in `tests/integration/connect.rs` (FR-015, FR-016; SC-006)
 
 ### Implementation for User Story 2
 
-- [ ] T089 [P] [US2] Implement ssh discovery, version check, and periodic re-check trigger in `crates/rooty-ssh/src/discover.rs` (FR-015a)
-- [ ] T090 [P] [US2] Implement the shared SSH command builder incl. keep-alive injection and Flatpak `flatpak-spawn --host` prefix in `crates/rooty-ssh/src/command.rs` (FR-015, FR-017j; research R23, R29)
+- [X] T089 [P] [US2] Implement ssh discovery, version check, and periodic re-check trigger in `crates/rooty-ssh/src/discover.rs` (FR-015a)
+- [X] T090 [P] [US2] Implement the shared SSH command builder incl. keep-alive injection and Flatpak `flatpak-spawn --host` prefix in `crates/rooty-ssh/src/command.rs` (FR-015, FR-017j; research R23, R29)
 - [ ] T091 [US2] Implement askpass helper mode, per-session socket and token, locked-store fallback, and the Flatpak wrapper script in `crates/rooty-ssh/src/askpass.rs` and dispatch in `crates/rooty-app/src/main.rs` (contracts/askpass-helper.md; research R8, R32)
 - [ ] T092 [P] [US2] Implement the keyring store with orphan detection in `crates/rooty-ssh/src/keyring.rs` (FR-017, FR-017f; data-model.md `SavedCredential.service`, `SavedCredential.account`)
-- [ ] T093 [US2] Implement host-key decision logic and messages in `crates/rooty-ssh/src/host_keys.rs` (FR-016, FR-016a, FR-016b, FR-016c)
+- [X] T093 [US2] Implement host-key decision logic and messages in `crates/rooty-ssh/src/host_keys.rs` (FR-016, FR-016a, FR-016b, FR-016c)
 - [ ] T094 [US2] Implement the PTY session core and state machine in `crates/rooty-terminal/src/core/session.rs` (FR-017a, FR-017b, FR-017h, FR-017j; data-model.md `Session.id`, `Session.host`, `Session.title`, `Session.state`, `Session.host_in_config`, `Session.host_key_policy`, `Session.started_at`, `Session.terminal`)
 - [ ] T095 [US2] Implement the terminal sequence policy, OSC 52 approval, hyperlink confirmation, and paste warning in `crates/rooty-terminal/src/core/policy.rs` (FR-017e)
 - [ ] T096 [US2] Implement the GPUI terminal element with profiles, cursor styles, and scrollback 1,000–100,000 in `crates/rooty-terminal/src/view/element.rs` (FR-017a, FR-017g)

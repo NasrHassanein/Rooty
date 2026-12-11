@@ -3,7 +3,7 @@
 
 use std::ffi::OsString;
 
-use crate::single_instance::{Request, Source};
+use crate::launch::{Launch, parse_args};
 
 /// Environment variable that marks an askpass-helper launch (contracts/askpass-helper.md).
 pub const ASKPASS_TOKEN_VAR: &str = "ROOTY_ASKPASS_TOKEN";
@@ -13,28 +13,18 @@ pub const ASKPASS_TOKEN_VAR: &str = "ROOTY_ASKPASS_TOKEN";
 pub enum Mode {
     /// Started by `ssh` as `SSH_ASKPASS`: answer one prompt, never start the UI.
     Askpass,
-    /// Normal start.
-    App(Request),
+    /// Normal start, with the launch request (FR-033a).
+    App(Launch),
 }
 
 /// Decides the mode from the environment and the arguments (without the program name).
-/// Arguments that are not options are host aliases to open.
+/// See [`parse_args`] for the arguments.
 #[must_use]
 pub fn mode(env: impl Fn(&str) -> Option<OsString>, args: &[String]) -> Mode {
     if env(ASKPASS_TOKEN_VAR).is_some_and(|v| !v.is_empty()) {
         return Mode::Askpass;
     }
-    let hosts: Vec<String> = args
-        .iter()
-        .filter(|a| !a.starts_with('-'))
-        .cloned()
-        .collect();
-    let source = if hosts.is_empty() {
-        Source::None
-    } else {
-        Source::Cli
-    };
-    Mode::App(Request::activate(source, hosts))
+    Mode::App(parse_args(args))
 }
 
 /// The user name used for the per-user pipe name on Windows.

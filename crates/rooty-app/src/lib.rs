@@ -10,6 +10,7 @@ pub mod focus;
 pub mod host_details;
 pub mod host_switcher;
 pub mod i18n;
+pub mod launch;
 pub mod link_registration;
 pub mod logging;
 pub mod notices;
