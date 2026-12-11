@@ -97,7 +97,8 @@ jobs:
           for s in $ssh_bins; do
             echo "== $s" | tee -a "$SPIKE_ASKPASS_LOG"
             rm -f "$RUNNER_TEMP/kh"
-            timeout 30 "$s" -o UserKnownHostsFile="$RUNNER_TEMP/kh" -o StrictHostKeyChecking=ask \
+            gk=/dev/null; [ "$RUNNER_OS" = Windows ] && gk=NUL
+            timeout 30 "$s" -o UserKnownHostsFile="$RUNNER_TEMP/kh" -o GlobalKnownHostsFile=$gk -o StrictHostKeyChecking=ask \
               -o BatchMode=no -T git@github.com </dev/null 2>&1 | sed 's/^/SPIKE askpass ssh_output=/'
             echo "SPIKE askpass known_hosts_lines=$(wc -l < "$RUNNER_TEMP/kh" 2>/dev/null || echo 0)"
           done
@@ -158,7 +159,7 @@ jobs:
         run: |
           tests/fixtures/sshd/up.sh
           spikes/target/debug/term_probe --input 'uptime; tty\r' --input2 'stty size\r' --seconds 8 -- \
-            ssh -F tests/fixtures/sshd/config target | tee spikes/$OUT/term-ssh-fixture.log
+            ssh -F "$PWD/tests/fixtures/sshd/config" target | tee spikes/$OUT/term-ssh-fixture.log
           tests/fixtures/sshd/down.sh
 
       - name: T009/T013 GUI (Linux)
