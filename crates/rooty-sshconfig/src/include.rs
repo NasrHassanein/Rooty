@@ -73,6 +73,8 @@ pub struct ConfigSet {
     pub blocks: Vec<Block>,
     /// Folders whose content can change what an `Include` glob matches (watch these).
     pub include_dirs: Vec<PathBuf>,
+    /// Files named by an `Include` without wildcards, whether or not they exist yet.
+    pub include_files: Vec<PathBuf>,
     /// The root could not be read (other than "not found"): the reason.
     pub root_error: Option<String>,
 }
@@ -104,6 +106,7 @@ impl ConfigSet {
                     guard: None,
                 }],
                 include_dirs: Vec::new(),
+                include_files: Vec::new(),
                 root_error: None,
             },
         };
@@ -129,13 +132,25 @@ impl ConfigSet {
         self.sources.iter().flat_map(|s| s.problems.iter())
     }
 
-    /// Files and folders to watch for changes (FR-005).
+    /// Files whose change can change the hosts (FR-005): the root, every file read, and
+    /// every non-wildcard `Include` target, existing or not.
     #[must_use]
-    pub fn watch_paths(&self) -> Vec<PathBuf> {
+    pub fn watch_files(&self) -> Vec<PathBuf> {
         let mut v: Vec<PathBuf> = std::iter::once(self.root.clone())
             .chain(self.sources.iter().map(|s| s.path.clone()))
-            .chain(self.include_dirs.iter().cloned())
+            .chain(self.include_files.iter().cloned())
             .collect();
+        v.sort();
+        v.dedup();
+        v
+    }
+
+    /// Files and folders to watch for changes: [`Self::watch_files`] plus
+    /// [`Self::include_dirs`].
+    #[must_use]
+    pub fn watch_paths(&self) -> Vec<PathBuf> {
+        let mut v = self.watch_files();
+        v.extend(self.include_dirs.iter().cloned());
         v.sort();
         v.dedup();
         v
@@ -224,8 +239,9 @@ impl Walk<'_> {
         block: usize,
     ) {
         let expanded = expand_path(pattern, &self.opts.home, &self.opts.ssh_dir);
-        if let Some(dir) = glob_dir(&expanded) {
-            self.set.include_dirs.push(dir);
+        match glob_dir(&expanded) {
+            Some(dir) => self.set.include_dirs.push(dir),
+            None => self.set.include_files.push(expanded.clone()),
         }
         let files: Vec<PathBuf> = glob(&expanded)
             .into_iter()
