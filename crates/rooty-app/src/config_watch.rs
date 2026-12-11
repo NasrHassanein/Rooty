@@ -158,17 +158,6 @@ impl ConfigWatcher {
             let relevant = match result {
                 Ok(events) => {
                     let t = shared.lock().unwrap_or_else(PoisonError::into_inner);
-                    if std::env::var_os("ROOTY_WATCH_DEBUG").is_some() {
-                        for e in &events {
-                            eprintln!(
-                                "watch event {:?} {:?} relevant={:?}",
-                                e.kind,
-                                e.paths,
-                                e.paths.iter().map(|p| t.is_relevant(p)).collect::<Vec<_>>()
-                            );
-                        }
-                        eprintln!("targets {t:?}");
-                    }
                     events
                         .iter()
                         .flat_map(|e| e.paths.iter())
