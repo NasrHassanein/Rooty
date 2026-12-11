@@ -16,3 +16,4 @@ gpui_platform = { package = "gpui-pre-platform", version = "=0.3.16", features =
 alacritty_terminal = "=0.26.0"
 portable-pty = "=0.9.0"
 interprocess = "=2.4.11"
+tray-icon = { version = "=0.26.0", default-features = false, features = ["ksni"] }

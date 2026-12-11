@@ -48,7 +48,8 @@ jobs:
         run: |
           ./script/linux-deps.sh
           sudo apt-get install -y --no-install-recommends xvfb xdotool x11-xkb-utils x11-xserver-utils \
-            imagemagick openbox at-spi2-core python3-gi gir1.2-atspi-2.0 dbus-x11
+            imagemagick openbox at-spi2-core python3-gi gir1.2-atspi-2.0 dbus-x11 \
+            xdg-utils desktop-file-utils libglib2.0-bin
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: spikes
@@ -162,6 +163,20 @@ jobs:
         shell: pwsh
         continue-on-error: true
         run: ./ci/windows-gui.ps1 -Out $env:OUT
+
+      - name: T012 tray and rooty:// links (Linux)
+        if: runner.os == 'Linux'
+        continue-on-error: true
+        run: dbus-run-session -- ./ci/links-linux.sh
+      - name: T012 tray and rooty:// links (macOS)
+        if: runner.os == 'macOS'
+        continue-on-error: true
+        run: ./ci/links-macos.sh
+      - name: T012 tray and rooty:// links (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        continue-on-error: true
+        run: ./ci/links-windows.ps1 -Out $env:OUT
 
       - uses: actions/upload-artifact@v4
         if: always()
