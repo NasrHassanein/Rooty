@@ -27,7 +27,10 @@ jobs:
       - name: cargo check with 1.92
         working-directory: spikes
         continue-on-error: true
-        run: cargo +1.92 check --bins 2>&1 | tail -30
+        # pipefail: without it `| tail` hid cargo's failure and the job looked green.
+        run: |
+          set -o pipefail
+          cargo +1.92 check --bins 2>&1 | tail -30
 
   probes:
     name: probes (${{ matrix.os }})

@@ -70,8 +70,12 @@ yaml-rust2 = "=0.13.2"
 tray-icon = { version = "=0.26.0", default-features = false, features = ["ksni"] }
 interprocess = "=2.4.11"
 url = "=2.5.9"
-zbus = { version = "=6.6.0", default-features = false, features = ["async-io"] }
+# zbus 6 has its own runtime (no Tokio); the same build GPUI already uses on Linux.
+zbus = { version = "=6.6.0", default-features = false, features = ["default-rt"] }
 objc2 = "=0.6.5"
+objc2-foundation = { version = "=0.3.2", default-features = false, features = ["std"] }
+objc2-app-kit = { version = "=0.3.2", default-features = false, features = ["std"] }
+block2 = "=0.6.2"
 windows = "=0.101.0"
 # Diagnostics (R14)
 tracing = "=0.1.44"

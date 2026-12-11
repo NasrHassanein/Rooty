@@ -9,6 +9,7 @@ pub mod focus;
 pub mod i18n;
 pub mod logging;
 pub mod notices;
+pub mod os_appearance;
 pub mod os_session;
 pub mod save_monitor;
 pub mod single_instance;

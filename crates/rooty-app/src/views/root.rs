@@ -15,6 +15,7 @@ use crate::app_state::AppState;
 use crate::command_palette::Entry;
 use crate::focus::{self, Area, Available};
 use crate::notices::NoticeKind;
+use crate::os_appearance::OsExtras;
 use crate::theme::OsAppearance;
 use crate::views::command_palette::{PaletteEvent, PaletteView};
 use crate::views::{notice_area, theme};
@@ -84,6 +85,16 @@ impl RootView {
             theme::apply(self.state.theme.tokens(), cx);
             cx.notify();
         }
+    }
+
+    /// The OS accent or contrast changed (from [`crate::os_appearance`]).
+    pub fn set_os_extras(&mut self, extras: OsExtras, cx: &mut Context<Self>) {
+        let os = OsAppearance {
+            accent: extras.accent,
+            high_contrast: extras.high_contrast,
+            ..self.os
+        };
+        self.set_os_appearance(os, cx);
     }
 
     /// Application state.

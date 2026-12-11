@@ -12,6 +12,7 @@ use rooty_app::i18n::I18n;
 use rooty_app::logging::{
     LevelSwitch, LogLayer, StartLevel, prune_old_logs, rotating_writer, start_level,
 };
+use rooty_app::os_appearance;
 use rooty_app::single_instance::{self, InstanceLock, Setup, Startup};
 use rooty_app::startup::{self, Mode};
 use rooty_app::theme::OsAppearance;
@@ -132,6 +133,7 @@ fn run_ui(
             },
             move |window, cx| {
                 let view = cx.new(|cx| RootView::new(state, os, window, cx));
+                follow_os_appearance(&view, cx);
                 cx.new(|cx| Root::new(view, window, cx))
             },
         );
@@ -155,6 +157,30 @@ fn run_ui(
         .detach();
         cx.activate(true);
     });
+}
+
+/// Keeps the OS appearance subscriptions for the life of the app.
+struct AppearanceWatcher(#[allow(dead_code)] os_appearance::Watcher);
+impl gpui::Global for AppearanceWatcher {}
+
+/// Re-themes the window whenever the OS accent or contrast changes (FR-010e).
+fn follow_os_appearance(view: &gpui::Entity<RootView>, cx: &mut App) {
+    let (tx, rx) = async_channel::unbounded();
+    let executor = cx.background_executor().clone();
+    let watcher = os_appearance::watch(tx, |fut| executor.spawn(fut).detach());
+    cx.set_global(AppearanceWatcher(watcher));
+    let view = view.downgrade();
+    cx.spawn(async move |cx| {
+        while let Ok(extras) = rx.recv().await {
+            if view
+                .update(cx, |v, cx| v.set_os_extras(extras, cx))
+                .is_err()
+            {
+                break;
+            }
+        }
+    })
+    .detach();
 }
 
 fn apply_log_level(state: &AppState, level: &LevelSwitch, now: SystemTime) {
