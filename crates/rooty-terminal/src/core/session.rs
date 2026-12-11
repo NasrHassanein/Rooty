@@ -6,7 +6,7 @@
 use std::time::SystemTime;
 
 use rooty_settings::history::{EndReason, Failure};
-use rooty_ssh::host_keys::{Diagnosis, diagnose};
+use rooty_ssh::host_keys::{Diagnosis, diagnose, failed_hop};
 use rooty_sshconfig::HostKeyPolicy;
 
 /// Identifies a session while the app runs.
@@ -100,19 +100,25 @@ pub fn end_reason(
             EndReason::Failed(Failure::Other)
         };
     }
+    // These only happen before login, so they are failures even though output (the error
+    // itself, or the host-key question) already arrived.
+    match diagnose(tail) {
+        Diagnosis::HostKeyChanged(_) => return EndReason::Failed(Failure::HostKeyChanged),
+        Diagnosis::HostKeyNotTrusted => return EndReason::Failed(Failure::HostKeyRejected),
+        Diagnosis::AuthRejected => return EndReason::Failed(Failure::AuthRejected),
+        _ => {}
+    }
+    if failed_hop(tail).is_some() {
+        return EndReason::Failed(Failure::Unreachable);
+    }
     if NETWORK_LOST.iter().any(|m| tail.contains(m)) {
         return EndReason::NetworkLost;
     }
     match diagnose(tail) {
-        Diagnosis::HostKeyChanged(_) => EndReason::Failed(Failure::HostKeyChanged),
-        Diagnosis::HostKeyNotTrusted => EndReason::Failed(Failure::HostKeyRejected),
-        Diagnosis::AuthRejected => EndReason::Failed(Failure::AuthRejected),
         Diagnosis::Unreachable if was_connected => EndReason::NetworkLost,
         Diagnosis::Unreachable => EndReason::Failed(Failure::Unreachable),
-        Diagnosis::Other(_) if tail.contains("closed by remote host") || was_connected => {
-            EndReason::RemoteDisconnect
-        }
-        Diagnosis::Other(_) => EndReason::Failed(Failure::Other),
+        _ if tail.contains("closed by remote host") || was_connected => EndReason::RemoteDisconnect,
+        _ => EndReason::Failed(Failure::Other),
     }
 }
 

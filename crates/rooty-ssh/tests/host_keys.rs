@@ -195,3 +195,36 @@ fn relaxed_hosts_get_no_extra_checks() {
             .any(|a| a.to_string_lossy().contains("StrictHostKeyChecking"))
     );
 }
+
+#[test]
+fn the_failing_hop_is_named() {
+    use rooty_ssh::host_keys::{FailedHop, failed_hop};
+    assert_eq!(
+        failed_hop(
+            "ssh: connect to host 127.0.0.1 port 2299: Connection refused\r\nConnection closed by UNKNOWN port 65535\r\n"
+        ),
+        Some(FailedHop::Connect {
+            host: "127.0.0.1".into(),
+            port: 2299,
+            reason: "Connection refused".into()
+        })
+    );
+    assert_eq!(
+        failed_hop(
+            "channel 0: open failed: connect failed: Name does not resolve\nstdio forwarding failed\n"
+        ),
+        Some(FailedHop::Forward {
+            reason: "connect failed: Name does not resolve".into()
+        })
+    );
+    assert_eq!(
+        failed_hop("ssh: Could not resolve hostname nowhere.invalid: Name or service not known\n"),
+        Some(FailedHop::Resolve {
+            host: "nowhere.invalid".into()
+        })
+    );
+    assert_eq!(
+        failed_hop("rooty@127.0.0.1: Permission denied (password).\n"),
+        None
+    );
+}

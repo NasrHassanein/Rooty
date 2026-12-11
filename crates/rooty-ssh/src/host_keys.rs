@@ -78,6 +78,67 @@ pub fn diagnose(stderr: &str) -> Diagnosis {
     )
 }
 
+/// Which hop of a connection could not be reached (spec edge case: a jump chain reports
+/// which hop failed).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum FailedHop {
+    /// A TCP connection to this host and port failed (the first hop, or a jump host).
+    Connect {
+        /// Host as `ssh` printed it.
+        host: String,
+        /// Port.
+        port: u16,
+        /// Why (`Connection refused`, …).
+        reason: String,
+    },
+    /// This name could not be resolved.
+    Resolve {
+        /// The name.
+        host: String,
+    },
+    /// The jump host was reached but could not reach the next hop.
+    Forward {
+        /// What the jump host reported.
+        reason: String,
+    },
+}
+
+/// Finds the failing hop in `ssh`'s error output.
+#[must_use]
+pub fn failed_hop(stderr: &str) -> Option<FailedHop> {
+    for line in stderr.lines().map(str::trim) {
+        // "ssh: connect to host 127.0.0.1 port 2299: Connection refused"
+        if let Some(rest) = line.split_once("connect to host ").map(|(_, r)| r)
+            && let Some((host, rest)) = rest.split_once(" port ")
+            && let Some((port, reason)) = rest.split_once(": ")
+            && let Ok(port) = port.parse()
+        {
+            return Some(FailedHop::Connect {
+                host: host.to_owned(),
+                port,
+                reason: reason.to_owned(),
+            });
+        }
+        // "ssh: Could not resolve hostname nowhere: Name or service not known"
+        if let Some(rest) = line
+            .split_once("Could not resolve hostname ")
+            .map(|(_, r)| r)
+        {
+            let host = rest.split_once(':').map_or(rest, |(h, _)| h);
+            return Some(FailedHop::Resolve {
+                host: host.to_owned(),
+            });
+        }
+        // "channel 0: open failed: connect failed: Name does not resolve"
+        if let Some(reason) = line.strip_prefix("channel 0: open failed: ") {
+            return Some(FailedHop::Forward {
+                reason: reason.to_owned(),
+            });
+        }
+    }
+    None
+}
+
 /// Parses the "REMOTE HOST IDENTIFICATION HAS CHANGED" report.
 #[must_use]
 pub fn parse_changed(stderr: &str) -> ChangedKey {

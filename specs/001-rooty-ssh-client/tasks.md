@@ -158,7 +158,7 @@ description: "Task list for Rooty Desktop SSH Client"
 - [X] T085 [P] [US2] Tests for launch requests: CLI aliases, `rooty://open/<alias>` validation, mandatory link confirmation, unknown-alias notice in `crates/rooty-app/tests/launch.rs` (FR-033a)
 - [ ] T086 [P] [US2] View-model tests for tabs: close confirmation, titles, "host no longer in config" and host-key markers, reconnect states, history view, credential page in `crates/rooty-app/tests/tabs.rs` (FR-016c, FR-017b, FR-017f, FR-017h, FR-017i)
 - [ ] T087 [P] [US2] View-model tests for the terminal settings page (font and cursor choices, scrollback range with memory estimate, theme import errors shown, profile create/delete, output-announcement toggle, per-host clipboard and paste choices) in `crates/rooty-app/tests/settings_terminal.rs` (FR-010d, FR-017e, FR-017g)
-- [ ] T088 [US2] Integration test against the sshd fixture: connect, jump host, unknown key, password prompt, failure reasons for every failure type incl. failing jump hop, disconnect/reconnect, in `tests/integration/connect.rs` (FR-015, FR-016; SC-006)
+- [X] T088 [US2] Integration test against the sshd fixture: connect, jump host, unknown key, password prompt, failure reasons for every failure type incl. failing jump hop, disconnect/reconnect, in `tests/integration/connect.rs` (FR-015, FR-016; SC-006)
 
 ### Implementation for User Story 2
 
