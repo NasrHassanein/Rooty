@@ -69,6 +69,7 @@ yaml-rust2 = "=0.13.2"
 # 0.26 is the release tested in the T012 spike; `ksni` is the pure-Rust Linux tray backend.
 tray-icon = { version = "=0.26.0", default-features = false, features = ["ksni"] }
 interprocess = "=2.4.11"
+getrandom = "=0.3.4"
 url = "=2.5.9"
 # zbus 6 has its own runtime (no Tokio); the same build GPUI already uses on Linux.
 zbus = { version = "=6.6.0", default-features = false, features = ["default-rt"] }

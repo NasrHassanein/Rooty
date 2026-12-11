@@ -3,6 +3,7 @@
 //! (FR-015–FR-017f).
 #![deny(missing_docs)]
 
+pub mod askpass;
 pub mod command;
 pub mod discover;
 pub mod host_keys;

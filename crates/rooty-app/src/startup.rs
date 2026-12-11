@@ -6,7 +6,7 @@ use std::ffi::OsString;
 use crate::launch::{Launch, parse_args};
 
 /// Environment variable that marks an askpass-helper launch (contracts/askpass-helper.md).
-pub const ASKPASS_TOKEN_VAR: &str = "ROOTY_ASKPASS_TOKEN";
+pub const ASKPASS_TOKEN_VAR: &str = rooty_ssh::askpass::TOKEN_ENV;
 
 /// How this process runs.
 #[derive(Debug, Clone, PartialEq, Eq)]

@@ -28,9 +28,14 @@ static INSTANCE_LOCK: Mutex<Option<InstanceLock>> = Mutex::new(None);
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let launch = match startup::mode(|k| std::env::var_os(k), &args) {
-        // Implemented with saved secrets (T091). Until then, decline: `ssh` falls back to
-        // its own prompt handling as if the prompt was cancelled.
-        Mode::Askpass => return ExitCode::FAILURE,
+        // Started by `ssh` as askpass: no UI, no single-instance check, no logging (the
+        // secret must never reach a log).
+        Mode::Askpass => {
+            let prompt = args.first().map_or("", String::as_str);
+            let env = |k: &str| std::env::var(k).ok();
+            let code = rooty_ssh::askpass::run_helper(prompt, &env, &mut std::io::stdout().lock());
+            return if code == 0 { ExitCode::SUCCESS } else { ExitCode::FAILURE };
+        }
         Mode::App(launch) => launch,
     };
     let rejected_link = launch.rejected_link;
