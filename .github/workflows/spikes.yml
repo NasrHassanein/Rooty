@@ -114,7 +114,7 @@ jobs:
           "SPIKE askpass sshd_capability=$($cap.State)"
           if ($cap.State -ne 'Installed') { Add-WindowsCapability -Online -Name $cap.Name | Out-Null }
           $pw = "Sp1ke-" + [guid]::NewGuid().ToString("N").Substring(0, 12)
-          net user rootyspike $pw /add | Out-Null
+          New-LocalUser -Name rootyspike -Password (ConvertTo-SecureString $pw -AsPlainText -Force) -PasswordNeverExpires | Out-Null
           Start-Service sshd
           $env:SSH_ASKPASS = "$PWD\target\debug\askpass_probe.exe"; $env:SSH_ASKPASS_REQUIRE = "force"
           $env:SPIKE_ASKPASS_LOG = "$PWD\$env:OUT\askpass-password.log"; $env:SPIKE_ASKPASS_SECRET = $pw
