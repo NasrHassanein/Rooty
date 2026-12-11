@@ -132,7 +132,9 @@ fn restrict_to_user(dir: &Path) -> Result<()> {
         .map_err(FsError::io("set permissions of", dir))
 }
 
-/// Removes inherited entries and grants full control to the current user only.
+/// Removes inherited entries (such as Users or Everyone) and grants full control to the
+/// current user. Explicit entries for SYSTEM and Administrators may remain: OpenSSH for
+/// Windows accepts exactly these on `~/.ssh`, as Unix 0700 still lets root read.
 #[cfg(windows)]
 fn restrict_to_user(dir: &Path) -> Result<()> {
     let user = match (std::env::var("USERDOMAIN"), std::env::var("USERNAME")) {

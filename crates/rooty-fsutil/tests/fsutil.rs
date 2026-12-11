@@ -267,7 +267,7 @@ mod unix {
 
 #[cfg(windows)]
 #[test]
-fn backup_folder_acl_has_only_the_user() {
+fn backup_folder_acl_has_only_the_user_and_system_accounts() {
     let (_tmp, config, store) = setup();
     store.create(&config, at(1)).unwrap();
     let out = std::process::Command::new("icacls")
@@ -276,12 +276,20 @@ fn backup_folder_acl_has_only_the_user() {
         .unwrap();
     let text = String::from_utf8_lossy(&out.stdout).to_lowercase();
     let user = std::env::var("USERNAME").unwrap().to_lowercase();
-    assert!(text.contains(&user), "{text}");
-    for other in ["everyone", "builtin\\users", "authenticated users"] {
-        assert!(!text.contains(other), "{other} in {text}");
+    let dir = store.dir().to_string_lossy().to_lowercase();
+    let entries: Vec<&str> = text
+        .lines()
+        .map(|l| l.trim().trim_start_matches(dir.as_str()).trim())
+        .filter(|l| l.contains(":("))
+        .collect();
+    assert!(entries.iter().any(|e| e.contains(&user)), "{text}");
+    for e in &entries {
+        assert!(!e.contains("(i)"), "inherited entry left: {e}");
+        let allowed = e.contains(&user)
+            || e.starts_with("nt authority\\system:")
+            || e.starts_with("builtin\\administrators:");
+        assert!(allowed, "unexpected entry {e} in {text}");
     }
-    let entries = text.lines().filter(|l| l.contains(":(")).count();
-    assert_eq!(entries, 1, "{text}");
 }
 
 #[test]
