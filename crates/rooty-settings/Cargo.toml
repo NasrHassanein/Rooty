@@ -9,7 +9,10 @@ publish.workspace = true
 [dependencies]
 rooty-fsutil.workspace = true
 thiserror.workspace = true
+plist.workspace = true
+serde_json.workspace = true
 toml.workspace = true
+yaml-rust2.workspace = true
 
 [dev-dependencies]
 tempfile.workspace = true
