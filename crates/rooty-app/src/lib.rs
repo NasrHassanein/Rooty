@@ -20,6 +20,8 @@ pub mod os_appearance;
 pub mod os_session;
 pub mod overview;
 pub mod save_monitor;
+pub mod secret_prompt;
+pub mod sessions;
 pub mod single_instance;
 pub mod startup;
 pub mod tabs;

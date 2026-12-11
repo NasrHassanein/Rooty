@@ -321,7 +321,7 @@ pub fn slug(name: &str) -> String {
 }
 
 fn unique_id(slug: &str, taken: &dyn Fn(&str) -> bool) -> String {
-    let base = format!("imported:{slug}");
+    let base = format!("{IMPORTED_PREFIX}{slug}");
     if !taken(&base) {
         return base;
     }
@@ -399,7 +399,7 @@ impl Theme {
             optional(get("selection")),
         );
         Ok(Self {
-            id: format!("imported:{slug}"),
+            id: format!("{IMPORTED_PREFIX}{slug}"),
             name,
             source: Source::Imported(format),
             light: palette.clone(),
@@ -418,4 +418,68 @@ pub(crate) fn ansi_from<'a>(
         *slot = color(get(i), &key(i))?;
     }
     Ok(out)
+}
+
+/// Prefix of imported theme ids, so they never clash with built-in ones.
+pub const IMPORTED_PREFIX: &str = "imported:";
+
+/// Schema version of an imported theme file.
+pub const THEME_FILE_VERSION: u32 = 1;
+
+/// The themes available to profiles.
+#[derive(Debug, Clone, Default)]
+pub struct Library {
+    /// Built-in themes, then imported ones sorted by id.
+    pub themes: Vec<Theme>,
+    /// Imported files that could not be read, with why.
+    pub skipped: Vec<(String, ImportError)>,
+}
+
+impl Library {
+    /// The theme `id`, if present.
+    #[must_use]
+    pub fn get(&self, id: &str) -> Option<&Theme> {
+        self.themes.iter().find(|t| t.id == id)
+    }
+}
+
+/// The built-in themes followed by the imported ones in `dir` (`<config>/themes/<slug>.toml`).
+#[must_use]
+pub fn library(dir: &Path, now: std::time::SystemTime) -> Library {
+    let mut lib = Library {
+        themes: builtin::builtins(),
+        skipped: Vec::new(),
+    };
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return lib;
+    };
+    let mut paths: Vec<_> = entries
+        .filter_map(Result::ok)
+        .map(|e| e.path())
+        .filter(|p| p.extension().is_some_and(|e| e == "toml"))
+        .collect();
+    paths.sort();
+    for path in paths {
+        let Some(slug) = path.file_stem().and_then(|s| s.to_str()).map(str::to_owned) else {
+            continue;
+        };
+        let mut file = crate::versioned::VersionedFile::new(&path, THEME_FILE_VERSION);
+        let (table, _) = file.load(now, |_, _| {});
+        match Theme::from_table(&slug, &table) {
+            Ok(t) => lib.themes.push(t),
+            Err(e) => lib.skipped.push((slug, e)),
+        }
+    }
+    lib
+}
+
+/// Stores an imported theme as `dir/<slug>.toml` (the id without its `imported:` prefix,
+/// which [`Theme::from_table`] adds back).
+///
+/// # Errors
+/// The file could not be written.
+pub fn save_imported(dir: &Path, theme: &Theme) -> Result<(), crate::versioned::SaveError> {
+    let slug = theme.id.strip_prefix(IMPORTED_PREFIX).unwrap_or(&theme.id);
+    crate::versioned::VersionedFile::new(dir.join(format!("{slug}.toml")), THEME_FILE_VERSION)
+        .save(&theme.to_table())
 }

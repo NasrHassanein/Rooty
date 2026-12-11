@@ -101,10 +101,9 @@ impl Focusable for TerminalTabView {
     }
 }
 
-/// What a new tab needs.
-pub struct TabSetup {
-    /// Session id.
-    pub id: SessionId,
+/// How a tab looks and behaves for its host.
+#[derive(Debug, Clone)]
+pub struct Look {
     /// The appearance profile in effect for the host.
     pub profile: Profile,
     /// The profile's theme.
@@ -121,7 +120,7 @@ pub struct TabSetup {
 
 impl TerminalTabView {
     /// A tab that starts `spawn` once it knows its size.
-    pub fn new(setup: TabSetup, spawn: &Spawn, cx: &mut Context<Self>) -> Self {
+    pub fn new(id: SessionId, setup: Look, spawn: &Spawn, cx: &mut Context<Self>) -> Self {
         let size = Size { cols: 80, rows: 24 };
         let family = if setup.profile.font_family.is_empty() {
             setup.default_family
@@ -129,7 +128,7 @@ impl TerminalTabView {
             SharedString::from(setup.profile.font_family.clone())
         };
         let mut me = Self {
-            id: setup.id,
+            id,
             pty: None,
             emu: Emulator::new(size, setup.scrollback),
             theme: setup.theme,

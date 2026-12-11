@@ -173,3 +173,23 @@ fn slugs_are_lowercase_ascii() {
     assert_eq!(slug("  Solarized (Dark) v2!"), "solarized-dark-v2");
     assert_eq!(slug("日本"), "theme");
 }
+
+#[test]
+fn imported_themes_are_stored_and_listed_after_the_built_ins() {
+    let dir = tempfile::tempdir().unwrap();
+    let (p, b) = fixture("Red Alert.itermcolors");
+    let theme = import(&p, &b, &none).unwrap().remove(0);
+    rooty_settings::themes::save_imported(dir.path(), &theme).unwrap();
+    std::fs::write(dir.path().join("broken.toml"), "name = 1").unwrap();
+    let lib = rooty_settings::themes::library(dir.path(), std::time::SystemTime::now());
+    let ids: Vec<&str> = lib.themes.iter().map(|t| t.id.as_str()).collect();
+    assert_eq!(ids.len(), builtins().len() + 1, "{ids:?}");
+    assert_eq!(lib.get(&theme.id), Some(&theme));
+    assert_eq!(
+        lib.get("rooty-classic").unwrap().name,
+        builtins()[0].name,
+        "built-in wins"
+    );
+    assert_eq!(lib.skipped.len(), 1);
+    assert_eq!(lib.skipped[0].0, "broken");
+}

@@ -276,3 +276,25 @@ fn the_flatpak_wrapper_runs_rooty_in_the_sandbox() {
         );
     }
 }
+
+#[test]
+fn a_typed_secret_is_offered_once_it_has_settled() {
+    let (broker, _, _, _) = setup(None);
+    let t = broker.register("web1").unwrap();
+    assert!(!broker.has_typed(&t));
+    assert_eq!(broker.answer(&req(&t, PW)).as_deref(), Some("typed-secret"));
+    assert!(broker.has_typed(&t));
+    assert_eq!(
+        broker.take_settled(&t, std::time::Duration::from_secs(3600)),
+        None,
+        "not yet settled: ssh may still ask again"
+    );
+    let taken = broker.take_settled(&t, std::time::Duration::ZERO);
+    assert_eq!(taken.map(|(_, s)| s).as_deref(), Some("typed-secret"));
+    assert_eq!(
+        broker.take_settled(&t, std::time::Duration::ZERO),
+        None,
+        "offered once"
+    );
+    assert!(!broker.has_typed(&t));
+}

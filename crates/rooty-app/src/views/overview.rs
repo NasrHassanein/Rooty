@@ -36,8 +36,10 @@ pub enum OverviewEvent {
     Save(ViewSettings),
     /// The user wants to pick another config file.
     ChooseConfig,
-    /// Show this host's details.
+    /// Show this host's details (Alt+Enter).
     OpenDetails(String),
+    /// Open a session to this host (Enter, double-click; `hosts::Connect`).
+    Connect(String),
 }
 
 /// Saves the layout dialog's input; `true` closes the dialog.
@@ -255,14 +257,20 @@ impl OverviewView {
                 );
             }
             TableEvent::SelectRow(row) => self.selected = *row,
-            TableEvent::DoubleClickedRow(row) => self.open(*row, cx),
+            TableEvent::DoubleClickedRow(row) => self.open(*row, false, cx),
             _ => {}
         }
     }
 
-    fn open(&mut self, index: usize, cx: &mut Context<Self>) {
+    /// Enter or double-click: connect; with Alt: details.
+    fn open(&mut self, index: usize, details: bool, cx: &mut Context<Self>) {
         if let Some(host) = self.model.visible().get(index) {
-            cx.emit(OverviewEvent::OpenDetails(host.id.clone()));
+            let id = host.id.clone();
+            cx.emit(if details {
+                OverviewEvent::OpenDetails(id)
+            } else {
+                OverviewEvent::Connect(id)
+            });
         }
     }
 
@@ -327,7 +335,7 @@ impl OverviewView {
             "home" => 0,
             "end" => count - 1,
             "enter" => {
-                self.open(self.selected, cx);
+                self.open(self.selected, event.keystroke.modifiers.alt, cx);
                 cx.stop_propagation();
                 return;
             }
@@ -716,7 +724,7 @@ impl OverviewView {
                                             move |this, e: &gpui::ClickEvent, _, cx| {
                                                 this.selected = i;
                                                 if e.click_count() >= 2 {
-                                                    this.open(i, cx);
+                                                    this.open(i, false, cx);
                                                 }
                                                 cx.notify();
                                             },

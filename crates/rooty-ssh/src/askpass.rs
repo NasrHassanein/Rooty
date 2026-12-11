@@ -150,6 +150,8 @@ struct SessionState {
     store_tried: Vec<Account>,
     /// The last secret the user typed (offered for saving once connected).
     typed: Option<(Account, String)>,
+    /// When the last prompt was answered.
+    answered_at: Option<std::time::Instant>,
 }
 
 /// The instance side: tokens of connecting sessions and how prompts are answered.
@@ -202,11 +204,34 @@ impl Broker {
         self.lock().remove(token).and_then(|s| s.typed)
     }
 
+    /// The secret typed for this session if it was answered at least `settled` ago (no new
+    /// prompt since): the login worked, so it can be offered for saving. Taken only once.
+    pub fn take_settled(
+        &self,
+        token: &Token,
+        settled: std::time::Duration,
+    ) -> Option<(Account, String)> {
+        let mut sessions = self.lock();
+        let s = sessions.get_mut(token)?;
+        if s.answered_at.is_some_and(|t| t.elapsed() >= settled) {
+            s.answered_at = None;
+            return s.typed.take();
+        }
+        None
+    }
+
+    /// Whether a typed secret is waiting to settle.
+    #[must_use]
+    pub fn has_typed(&self, token: &Token) -> bool {
+        self.lock().get(token).is_some_and(|s| s.typed.is_some())
+    }
+
     /// A new connection attempt of the same session (reconnect): store lookups allowed again.
     pub fn new_attempt(&self, token: &Token) {
         if let Some(s) = self.lock().get_mut(token) {
             s.store_tried.clear();
             s.typed = None;
+            s.answered_at = None;
         }
     }
 
@@ -242,7 +267,10 @@ impl Broker {
         }
         let typed = self.prompt.ask(&host, &account, &req.prompt)?;
         // `None` if the token was revoked while the dialog was open.
-        self.lock().get_mut(&token)?.typed = Some((account, typed.clone()));
+        let mut sessions = self.lock();
+        let s = sessions.get_mut(&token)?;
+        s.typed = Some((account, typed.clone()));
+        s.answered_at = Some(std::time::Instant::now());
         Some(typed)
     }
 }

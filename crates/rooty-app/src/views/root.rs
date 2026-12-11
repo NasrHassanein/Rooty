@@ -1,13 +1,15 @@
-//! The main window: notice area, host overview, tab bar, terminal, and the command palette
+//! The main window: notice area, host overview, session tabs, and the command palette
 //! overlay. Handles the workspace-wide actions (focus cycling, palette, quit).
+
+mod sessions;
 
 use std::path::PathBuf;
 use std::time::{Instant, SystemTime};
 
 use gpui::{
     AppContext as _, Context, Entity, FocusHandle, InteractiveElement as _, IntoElement,
-    ParentElement as _, Render, Role, SharedString, Styled as _, Subscription, Window,
-    WindowAppearance, div, prelude::*,
+    ParentElement as _, Render, SharedString, Styled as _, Subscription, Window, WindowAppearance,
+    div, prelude::*,
 };
 use gpui_component::ActiveTheme as _;
 
@@ -23,6 +25,7 @@ use crate::theme::OsAppearance;
 use crate::views::command_palette::{PaletteEvent, PaletteView};
 use crate::views::host_switcher::{HostSwitcherView, SwitcherEvent};
 use crate::views::overview::{OverviewEvent, OverviewSetup, OverviewView};
+use crate::views::tabs::TabsView;
 use crate::views::welcome::{WelcomeEvent, WelcomeView};
 use crate::views::{notice_area, theme};
 use crate::welcome::{self, ConfigLine, Welcome};
@@ -44,6 +47,13 @@ pub struct RootView {
     switcher: Option<(Entity<HostSwitcherView>, Subscription)>,
     welcome: Option<(Entity<WelcomeView>, Subscription)>,
     overview: Entity<OverviewView>,
+    tabs: Entity<TabsView>,
+    /// Session services, once `ssh` was found.
+    services: Option<std::rc::Rc<crate::sessions::Services>>,
+    /// Built-in and imported terminal themes.
+    themes: rooty_settings::themes::Library,
+    /// The overview is shown instead of the active terminal.
+    showing_hosts: bool,
     home: PathBuf,
     watcher: Option<ConfigWatcher>,
     config_changed: async_channel::Sender<()>,
@@ -102,6 +112,16 @@ impl RootView {
             view
         });
         let overview_events = cx.subscribe_in(&overview, window, Self::on_overview_event);
+        let tabs = cx.new(|cx| {
+            TabsView::new(
+                None,
+                std::rc::Rc::clone(&state.i18n),
+                focus.tab_bar.clone(),
+                focus.terminal.clone(),
+                cx,
+            )
+        });
+        let tab_events = cx.subscribe_in(&tabs, window, Self::on_tabs_event);
         let (config_changed, changes) = async_channel::unbounded::<()>();
         cx.spawn(async move |this, cx| {
             while changes.recv().await.is_ok() {
@@ -122,12 +142,18 @@ impl RootView {
             switcher: None,
             welcome: None,
             overview,
+            tabs,
+            services: None,
+            themes: rooty_settings::themes::Library::default(),
+            showing_hosts: true,
             home,
             watcher: None,
             config_changed,
             load_generation: 0,
-            _subscriptions: vec![appearance, overview_events],
+            _subscriptions: vec![appearance, overview_events, tab_events],
         };
+        me.reload_themes();
+        me.start_sessions(window, cx);
         me.reload(cx);
         if welcome::show_at_start(&me.state.prefs) {
             me.show_welcome(&act::app::ShowWelcome, window, cx);
@@ -254,6 +280,8 @@ impl RootView {
                     problems = loaded.inventory.problems.len(),
                     "SSH config read"
                 );
+                let hosts = loaded.inventory.hosts.clone();
+                this.tabs.update(cx, |t, cx| t.config_reloaded(&hosts, cx));
                 this.overview.update(cx, |o, cx| o.set_loaded(loaded, cx));
             });
         })
@@ -296,6 +324,7 @@ impl RootView {
             }
             OverviewEvent::ChooseConfig => self.choose_config(window, cx),
             OverviewEvent::OpenDetails(id) => self.open_details(id, window, cx),
+            OverviewEvent::Connect(id) => self.connect(id, window, cx),
         }
     }
 
@@ -370,6 +399,8 @@ impl RootView {
         self.os = os;
         if self.state.theme.os_changed(os) {
             theme::apply(self.state.theme.tokens(), cx);
+            let dark = self.state.theme.tokens().dark;
+            self.tabs.update(cx, |t, cx| t.set_dark(dark, cx));
             cx.notify();
         }
     }
@@ -390,10 +421,10 @@ impl RootView {
         &self.state
     }
 
-    fn available(&self) -> Available {
+    fn available(&self, cx: &gpui::App) -> Available {
         Available {
             notices: !self.state.notices.is_empty(),
-            tabs: false,
+            tabs: !self.tabs.read(cx).model().is_empty(),
         }
     }
 
@@ -410,14 +441,24 @@ impl RootView {
         .map(|(a, _)| a)
     }
 
-    fn focus_area(&self, area: Area, window: &mut Window, cx: &mut Context<Self>) {
+    fn focus_area(&mut self, area: Area, window: &mut Window, cx: &mut Context<Self>) {
+        match area {
+            Area::Overview => self.showing_hosts = true,
+            Area::TabBar | Area::Terminal => self.showing_hosts = false,
+            Area::Notices => {}
+        }
         let handle = match area {
-            Area::Notices => &self.focus.notices,
-            Area::Overview => &self.focus.overview,
-            Area::TabBar => &self.focus.tab_bar,
-            Area::Terminal => &self.focus.terminal,
+            Area::Notices => self.focus.notices.clone(),
+            Area::Overview => self.focus.overview.clone(),
+            Area::TabBar => self.focus.tab_bar.clone(),
+            Area::Terminal => self
+                .tabs
+                .read(cx)
+                .active_terminal_focus(cx)
+                .unwrap_or_else(|| self.focus.terminal.clone()),
         };
-        window.focus(handle, cx);
+        window.focus(&handle, cx);
+        cx.notify();
     }
 
     fn cycle_focus(
@@ -426,7 +467,7 @@ impl RootView {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let next = focus::cycle(self.focused_area(window, cx), self.available());
+        let next = focus::cycle(self.focused_area(window, cx), self.available(cx));
         self.focus_area(next, window, cx);
     }
 
@@ -491,8 +532,7 @@ impl RootView {
                 this.switcher = None;
                 this.focus_area(Area::Overview, window, cx);
                 if let SwitcherEvent::Connect(id) = event {
-                    // Until sessions exist (User Story 2) Enter shows the host's details.
-                    this.open_details(id, window, cx);
+                    this.connect(id, window, cx);
                 }
                 cx.notify();
             },
@@ -516,6 +556,12 @@ impl RootView {
                         | "workspace::CycleFocus"
                         | "app::Quit"
                         | "host_switcher::Toggle"
+                        | "tabs::Next"
+                        | "tabs::Prev"
+                        | "tabs::Close"
+                        | "tabs::Reconnect"
+                        | "terminal::Copy"
+                        | "terminal::Paste"
                 ),
             })
             .collect()
@@ -555,12 +601,8 @@ impl Render for RootView {
             cx,
         );
         let overview = self.overview.clone();
-        let tab_bar = div()
-            .id("tab-bar")
-            .track_focus(&self.focus.tab_bar)
-            .role(Role::TabList)
-            .aria_label(SharedString::from(i18n.tr("tab-bar-region", &[])));
-        let terminal = div().id("terminal-area").track_focus(&self.focus.terminal);
+        let has_tabs = !self.tabs.read(cx).model().is_empty();
+        let show_overview = self.showing_hosts || !has_tabs;
         let mut root = div()
             .id("rooty-root")
             .key_context("Workspace")
@@ -569,7 +611,7 @@ impl Render for RootView {
             .on_action(cx.listener(Self::toggle_palette))
             .on_action(cx.listener(Self::toggle_switcher))
             .on_action(cx.listener(Self::show_welcome))
-            .on_action(|_: &act::app::Quit, _, cx| cx.quit())
+            .on_action(cx.listener(|this, _: &act::app::Quit, window, cx| this.quit(window, cx)))
             .size_full()
             .relative()
             .flex()
@@ -578,9 +620,14 @@ impl Render for RootView {
             .text_color(theme.foreground)
             .children(notices)
             .children(self.welcome.as_ref().map(|(w, _)| w.clone()))
-            .child(overview)
-            .child(tab_bar)
-            .child(terminal);
+            .when(show_overview, |d| d.child(overview))
+            .child(
+                div()
+                    .flex()
+                    .flex_col()
+                    .when(!show_overview, |d| d.flex_1().min_h_0())
+                    .child(self.tabs.clone()),
+            );
         if let Some((switcher, _)) = &self.switcher {
             root = root.child(
                 div()

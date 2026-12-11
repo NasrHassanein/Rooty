@@ -54,6 +54,26 @@ pub enum EndReason {
     EndedUnexpectedly,
 }
 
+impl EndReason {
+    /// Fluent id of the short text for this reason.
+    #[must_use]
+    pub fn message_id(self) -> &'static str {
+        match self {
+            Self::Running => "end-running",
+            Self::UserClosed => "end-user-closed",
+            Self::RemoteDisconnect => "end-remote-disconnect",
+            Self::NetworkLost => "end-network-lost",
+            Self::EndedUnexpectedly => "end-ended-unexpectedly",
+            Self::Failed(Failure::Unreachable) => "failure-unreachable",
+            Self::Failed(Failure::AuthRejected) => "failure-auth-rejected",
+            Self::Failed(Failure::HostKeyChanged) => "failure-host-key-changed",
+            Self::Failed(Failure::HostKeyRejected) => "failure-host-key-rejected",
+            Self::Failed(Failure::SshMissing) => "failure-ssh-missing",
+            Self::Failed(Failure::Other) => "failure-other",
+        }
+    }
+}
+
 impl Failure {
     const ALL: [(Self, &'static str); 6] = [
         (Self::Unreachable, "unreachable"),

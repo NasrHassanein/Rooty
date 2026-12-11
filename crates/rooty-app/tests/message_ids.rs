@@ -2,6 +2,7 @@
 #![allow(clippy::unwrap_used)]
 
 use rooty_app::i18n::I18n;
+use rooty_settings::history::{EndReason, Failure};
 use rooty_settings::profiles::ProfileError;
 use rooty_settings::themes::ImportError;
 use rooty_ssh::discover::Discovery;
@@ -62,6 +63,20 @@ fn model_message_ids_exist() {
         ImportError::BadColor(String::new()),
     ];
     ids.extend(theme.iter().map(|e| e.message().0));
+    let ends = [
+        EndReason::Running,
+        EndReason::UserClosed,
+        EndReason::RemoteDisconnect,
+        EndReason::NetworkLost,
+        EndReason::EndedUnexpectedly,
+        EndReason::Failed(Failure::Unreachable),
+        EndReason::Failed(Failure::AuthRejected),
+        EndReason::Failed(Failure::HostKeyChanged),
+        EndReason::Failed(Failure::HostKeyRejected),
+        EndReason::Failed(Failure::SshMissing),
+        EndReason::Failed(Failure::Other),
+    ];
+    ids.extend(ends.iter().map(|e| e.message_id()));
     for id in ids {
         assert!(i18n.has(id), "missing message: {id}");
     }

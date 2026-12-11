@@ -1,0 +1,275 @@
+//! The root view's session glue: finding `ssh` (FR-015a), opening a tab for a host with its
+//! profile and theme (FR-015, FR-017g), the secret prompt and save offer (FR-017f), and what
+//! the tabs report: history (FR-017i) and per-host clipboard/paste choices (FR-017e).
+
+use std::path::PathBuf;
+use std::rc::Rc;
+use std::time::SystemTime;
+
+use gpui::{AppContext as _, Context, Entity, Window};
+use gpui_component::ActiveTheme as _;
+use rooty_settings::profiles;
+use rooty_settings::themes::{self, builtins};
+use rooty_ssh::command::Sandbox;
+use rooty_ssh::discover::{Discovery, discover};
+use rooty_ssh::keyring::Account;
+
+use super::RootView;
+use crate::notices::{NoticeContent, NoticeKind};
+use crate::sessions::{Services, ServicesSetup};
+use crate::views::dialogs::{self, Choice};
+use crate::views::tabs::{TabsEvent, TabsView};
+use crate::views::terminal_tab::Look;
+
+impl RootView {
+    /// Finds `ssh` in the background; sessions become possible once it is found.
+    pub(super) fn start_sessions(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let custom = Some(self.state.prefs.ssh_binary.trim())
+            .filter(|p| !p.is_empty())
+            .map(PathBuf::from);
+        let sandbox = Sandbox::current();
+        cx.spawn_in(window, async move |this, cx| {
+            let found_in = sandbox.clone();
+            let discovery = cx
+                .background_spawn(async move { discover(custom.as_deref(), &found_in) })
+                .await;
+            let questions = this
+                .update_in(cx, |this, _, cx| {
+                    this.sessions_ready(discovery, sandbox, cx)
+                })
+                .ok()
+                .flatten();
+            let Some(questions) = questions else { return };
+            while let Ok(request) = questions.recv().await {
+                let shown = this.update_in(cx, |this, window, cx| {
+                    dialogs::secret(window, cx, &this.state.i18n, request);
+                });
+                if shown.is_err() {
+                    break;
+                }
+            }
+        })
+        .detach();
+    }
+
+    fn sessions_ready(
+        &mut self,
+        discovery: Discovery,
+        sandbox: Sandbox,
+        cx: &mut Context<Self>,
+    ) -> Option<async_channel::Receiver<crate::secret_prompt::SecretRequest>> {
+        if let Some(id) = discovery.banner_id() {
+            tracing::warn!(?discovery, "no usable OpenSSH client; sessions are off");
+            let mut content = NoticeContent::new(id);
+            if let Discovery::TooOld {
+                version: (major, minor),
+                ..
+            } = &discovery
+            {
+                content.args.push(("version", format!("{major}.{minor}")));
+            }
+            self.raise(NoticeKind::OpenSshMissing, content, cx);
+            return None;
+        }
+        let setup = ServicesSetup {
+            discovery,
+            sandbox,
+            config_file: self.overview.read(cx).model().config_path().to_owned(),
+            default_config: self.home.join(".ssh").join("config"),
+            state_dir: self.state.paths.state.clone(),
+            data_dir: self.state.paths.data.clone(),
+            runtime_dir: std::env::var_os("XDG_RUNTIME_DIR").map(PathBuf::from),
+            display_set: std::env::var_os("DISPLAY").is_some(),
+        };
+        let (services, questions) = Services::new(setup, Services::os_store())?;
+        tracing::info!(ssh = %services.ctx.ssh_program.display(), "sessions available");
+        let services = Rc::new(services);
+        self.services = Some(Rc::clone(&services));
+        self.tabs.update(cx, |t, _| t.set_services(services));
+        Some(questions)
+    }
+
+    /// How a tab for `host` looks: its profile (or the default), that profile's theme (or the
+    /// fallback when it was deleted), and the host's clipboard and paste choices.
+    fn look_for(&self, host: &str, cx: &Context<Self>) -> Look {
+        let t = &self.state.prefs.terminal;
+        let resolved = profiles::resolve(t, host, &|id| self.themes.get(id).is_some());
+        let theme = self
+            .themes
+            .get(&resolved.profile.theme)
+            .cloned()
+            .unwrap_or_else(|| builtins().remove(0));
+        Look {
+            profile: resolved.profile,
+            theme,
+            default_family: cx.theme().mono_font_family.clone(),
+            scrollback: usize::try_from(t.scrollback_lines).unwrap_or(usize::MAX),
+            prefs: profiles::host_prefs(t, host),
+            dark: self.state.theme.tokens().dark,
+        }
+    }
+
+    /// Opens a session tab for the host `id` (Enter on a card or row, the switcher).
+    pub(super) fn connect(&mut self, id: &str, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(host) = self
+            .overview
+            .read(cx)
+            .model()
+            .inventory()
+            .and_then(|i| i.get(id))
+            .cloned()
+        else {
+            return;
+        };
+        if self.services.is_none() {
+            // The OpenSSH notice explains why; nothing else to do.
+            tracing::info!(host = %host.id, "connect ignored: no usable ssh");
+            return;
+        }
+        let config = self.overview.read(cx).model().config_path().to_owned();
+        let look = self.look_for(&host.id, cx);
+        self.showing_hosts = false;
+        self.tabs.update(cx, |t, cx| {
+            t.set_config_file(config);
+            t.open(&host, look, window, cx);
+        });
+        cx.notify();
+    }
+
+    pub(super) fn on_tabs_event(
+        &mut self,
+        tabs: &Entity<TabsView>,
+        event: &TabsEvent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let now = SystemTime::now();
+        match event {
+            TabsEvent::Started { id, host } => {
+                let record = self.state.history.start(host, now);
+                tabs.update(cx, |t, _| t.set_record(*id, record));
+                self.flush_history();
+                let recency = self.state.history.recency();
+                self.overview
+                    .update(cx, |o, cx| o.set_last_connected(recency, cx));
+            }
+            TabsEvent::Ended { record, end } => {
+                if let Some(r) = record {
+                    self.state.history.end(*r, *end, now);
+                    self.flush_history();
+                }
+            }
+            TabsEvent::SetClipboard { host, choice } => {
+                self.update_prefs(|p| profiles::set_clipboard(&mut p.terminal, host, *choice));
+                self.push_host_prefs(host, cx);
+            }
+            TabsEvent::SetPasteWarning { host, choice } => {
+                self.update_prefs(|p| {
+                    profiles::set_paste_warning(&mut p.terminal, host, *choice);
+                });
+                self.push_host_prefs(host, cx);
+            }
+            TabsEvent::OfferSave { account, secret } => {
+                self.offer_save(account.clone(), secret.clone(), window, cx);
+            }
+            TabsEvent::LayoutChanged => {
+                if tabs.read(cx).model().is_empty() {
+                    self.showing_hosts = true;
+                }
+                cx.notify();
+            }
+        }
+    }
+
+    fn push_host_prefs(&self, host: &str, cx: &mut Context<Self>) {
+        let prefs = profiles::host_prefs(&self.state.prefs.terminal, host);
+        self.tabs
+            .update(cx, |t, cx| t.set_host_prefs(host, &prefs, cx));
+    }
+
+    fn flush_history(&mut self) {
+        if let Err(e) = self.state.history.flush() {
+            tracing::warn!(error = ?e, "connection history not saved");
+        }
+    }
+
+    /// "Save in the system keychain?" after a login with a typed secret (FR-017f).
+    fn offer_save(
+        &self,
+        account: Account,
+        secret: String,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(services) = self.services.clone() else {
+            return;
+        };
+        let i18n = &self.state.i18n;
+        let kind = i18n.tr(
+            match account {
+                Account::Password { .. } => "save-secret-kind-password",
+                Account::Passphrase { .. } => "save-secret-kind-passphrase",
+            },
+            &[],
+        );
+        let body = i18n.tr_text(
+            "save-secret-body",
+            &[("kind", kind), ("host", account.host().to_owned())],
+        );
+        dialogs::choices(
+            window,
+            cx,
+            i18n.tr("save-secret-title", &[]).into(),
+            vec![body.into()],
+            None,
+            vec![
+                Choice::close(i18n.tr("save-secret-no", &[])),
+                Choice::new(i18n.tr("save-secret-yes", &[]), true, move |_, _| {
+                    if let Err(e) = services.save_secret(account.clone(), &secret) {
+                        tracing::warn!(error = ?e, "secret not saved");
+                    }
+                }),
+            ],
+        );
+    }
+
+    /// `app::Quit`: confirm when sessions are open (FR-017b).
+    pub(super) fn quit(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let count = self.tabs.read(cx).live_sessions();
+        if count == 0 {
+            self.flush_history();
+            cx.quit();
+            return;
+        }
+        let i18n = &self.state.i18n;
+        let tabs = self.tabs.clone();
+        let this = cx.entity().downgrade();
+        dialogs::choices(
+            window,
+            cx,
+            i18n.tr("quit-confirm-title", &[]).into(),
+            vec![
+                i18n.tr("quit-confirm-body", &[("count", count.into())])
+                    .into(),
+            ],
+            None,
+            vec![
+                Choice::close(i18n.tr("dialog-cancel", &[])),
+                Choice::new(i18n.tr("quit-confirm-ok", &[]), true, move |_, cx| {
+                    tabs.update(cx, TabsView::close_all);
+                    let _ = this.update(cx, |this, _| this.flush_history());
+                    cx.quit();
+                }),
+            ],
+        );
+    }
+
+    /// Imported themes changed on disk or at start.
+    pub(super) fn reload_themes(&mut self) {
+        let lib = themes::library(&self.state.paths.config.join("themes"), SystemTime::now());
+        for (slug, e) in &lib.skipped {
+            tracing::warn!(theme = %slug, error = ?e, "imported theme skipped");
+        }
+        self.themes = lib;
+    }
+}
