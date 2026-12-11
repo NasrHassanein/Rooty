@@ -98,11 +98,11 @@ description: "Task list for Rooty Desktop SSH Client"
 
 ### Tests for User Story 1 (write first) ⚠️
 
-- [ ] T044 [P] [US1] Proptest byte-for-byte round-trip and golden-file tests for the lossless parser incl. CRLF and BOM in `crates/rooty-sshconfig/tests/roundtrip.rs`
-- [ ] T045 [P] [US1] Tests for Include globs, depth ≤ 16, cycles, missing files, and never including `~/.ssh/.rooty-backups/` even via `Include ~/.ssh/*` in `crates/rooty-sshconfig/tests/include.rs` (FR-002, FR-007a)
-- [ ] T046 [P] [US1] Tests for the effective-settings resolver ("first obtained value wins") and host-key policy derivation exactly per FR-016c in `crates/rooty-sshconfig/tests/resolve.rs` (FR-004, FR-016c)
+- [X] T044 [P] [US1] Proptest byte-for-byte round-trip and golden-file tests for the lossless parser incl. CRLF and BOM in `crates/rooty-sshconfig/tests/roundtrip.rs`
+- [X] T045 [P] [US1] Tests for Include globs, depth ≤ 16, cycles, missing files, and never including `~/.ssh/.rooty-backups/` even via `Include ~/.ssh/*` in `crates/rooty-sshconfig/tests/include.rs` (FR-002, FR-007a)
+- [X] T046 [P] [US1] Tests for the effective-settings resolver ("first obtained value wins") and host-key policy derivation exactly per FR-016c in `crates/rooty-sshconfig/tests/resolve.rs` (FR-004, FR-016c)
 - [ ] T047 [P] [US1] Tests for host extraction (wildcards/negations excluded, multi-alias, first-definition-wins, Match note) against `reference.expected.toml` in `crates/rooty-inventory/tests/hosts.rs` (FR-003, FR-004; SC-002)
-- [ ] T048 [P] [US1] Tests for parse problems with file:line and other hosts still shown in `crates/rooty-sshconfig/tests/problems.rs` (FR-006)
+- [X] T048 [P] [US1] Tests for parse problems with file:line and other hosts still shown in `crates/rooty-sshconfig/tests/problems.rs` (FR-006)
 - [ ] T049 [P] [US1] Tests for fuzzy matching and ranking tiers (exact alias, prefix, closeness, recency, alias) in `crates/rooty-inventory/tests/search.rs` (FR-009)
 - [ ] T050 [P] [US1] Tests for sort by alias, hostname, health order, and list column with reversal in `crates/rooty-inventory/tests/sort.rs` (FR-010, FR-008a)
 - [ ] T051 [P] [US1] Tests for column layouts (Default undeletable, alias required, widths 40–800, active layout fallback) in `crates/rooty-settings/tests/columns.rs` (FR-008a)
@@ -115,9 +115,9 @@ description: "Task list for Rooty Desktop SSH Client"
 
 ### Implementation for User Story 1
 
-- [ ] T058 [P] [US1] Implement the lexer and lossless line model in `crates/rooty-sshconfig/src/{lexer,parser}.rs` (data-model.md `ConfigSource.path`, `ConfigSource.lines`, `ConfigSource.line_ending`, `ConfigSource.has_bom`, `ConfigSource.problems`, `ParseProblem.path`, `ParseProblem.line_number`, `ParseProblem.severity`, `ParseProblem.message_id`)
-- [ ] T059 [US1] Implement Include resolution with depth, cycle, and backup-folder exclusion in `crates/rooty-sshconfig/src/include.rs` (FR-002; data-model.md `ConfigSet.root`, `ConfigSet.sources`, `ConfigSet.blocks`)
-- [ ] T060 [US1] Implement the effective-settings resolver incl. host-key and keep-alive fields in `crates/rooty-sshconfig/src/resolve.rs` (data-model.md `Host.effective`)
+- [X] T058 [P] [US1] Implement the lexer and lossless line model in `crates/rooty-sshconfig/src/{lexer,parser}.rs` (data-model.md `ConfigSource.path`, `ConfigSource.lines`, `ConfigSource.line_ending`, `ConfigSource.has_bom`, `ConfigSource.problems`, `ParseProblem.path`, `ParseProblem.line_number`, `ParseProblem.severity`, `ParseProblem.message_id`)
+- [X] T059 [US1] Implement Include resolution with depth, cycle, and backup-folder exclusion in `crates/rooty-sshconfig/src/include.rs` (FR-002; data-model.md `ConfigSet.root`, `ConfigSet.sources`, `ConfigSet.blocks`)
+- [X] T060 [US1] Implement the effective-settings resolver incl. host-key and keep-alive fields in `crates/rooty-sshconfig/src/resolve.rs` (data-model.md `Host.effective`)
 - [ ] T061 [P] [US1] Implement the `Host` model and extraction in `crates/rooty-inventory/src/host.rs` (FR-003, FR-004, FR-016c; data-model.md `Host.id`, `Host.aliases`, `Host.tags`, `Host.source`, `Host.match_dependent`, `Host.host_key_policy`)
 - [ ] T062 [P] [US1] Implement fuzzy search with tiered ranking and a recency hook in `crates/rooty-inventory/src/search.rs` (FR-009; research R17)
 - [ ] T063 [P] [US1] Implement sorting and view state in `crates/rooty-inventory/src/{sort,view_state}.rs` (FR-008, FR-010; data-model.md `ViewState.view_mode`, `ViewState.grouping`, `ViewState.sort`, `ViewState.sort_descending`, `ViewState.active_column_layout`, `ViewState.search_query`)
