@@ -189,6 +189,12 @@ impl RootView {
                 });
                 self.push_host_prefs(host, cx);
             }
+            TabsEvent::HostKeyChanged { host } => {
+                let mut content = NoticeContent::new("notice-host-key-changed");
+                content.args.push(("count", "1".to_owned()));
+                content.args.push(("hosts", host.clone()));
+                self.raise(NoticeKind::HostKeyChanged, content, cx);
+            }
             TabsEvent::OfferSave { account, secret } => {
                 self.offer_save(account.clone(), secret.clone(), window, cx);
             }
@@ -334,6 +340,44 @@ impl RootView {
             on_clear_history: (!records.is_empty()).then_some(on_clear),
             on_remove_secrets: remove_secrets,
         }
+    }
+
+    /// `app::Settings`: the settings sheet on its Terminal page.
+    pub(super) fn open_settings(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        use crate::views::settings::{self, Page, SettingsEvent, SettingsSetup, SettingsView};
+        let aliases = self
+            .overview
+            .read(cx)
+            .model()
+            .inventory()
+            .map_or_else(std::collections::HashSet::new, |i| {
+                i.hosts.iter().map(|h| h.id.clone()).collect()
+            });
+        let setup = SettingsSetup {
+            terminal: self.state.prefs.terminal.clone(),
+            themes: self.themes.clone(),
+            services: self.services.clone(),
+            aliases,
+            themes_dir: self.state.paths.config.join("themes"),
+            i18n: Rc::clone(&self.state.i18n),
+        };
+        let view = cx.new(|cx| SettingsView::new(setup, Page::Terminal, window, cx));
+        let sub = cx.subscribe_in(
+            &view,
+            window,
+            |this: &mut Self, _, e: &SettingsEvent, _, cx| match e {
+                SettingsEvent::Terminal(t) => {
+                    let hosts: Vec<String> = t.hosts.keys().cloned().collect();
+                    this.update_prefs(|p| p.terminal = t.clone());
+                    for host in hosts {
+                        this.push_host_prefs(&host, cx);
+                    }
+                }
+                SettingsEvent::ThemesChanged => this.reload_themes(),
+            },
+        );
+        settings::open(view.clone(), &self.state.i18n, window, cx);
+        self.settings_sheet = Some((view, sub));
     }
 
     /// Imported themes changed on disk or at start.

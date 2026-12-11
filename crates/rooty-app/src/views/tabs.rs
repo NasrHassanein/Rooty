@@ -74,6 +74,11 @@ pub enum TabsEvent {
         /// The secret.
         secret: String,
     },
+    /// A session was refused because the host's key changed (notice, FR-016b).
+    HostKeyChanged {
+        /// Host alias.
+        host: String,
+    },
     /// Tabs were opened, closed, moved or activated (saved layout).
     LayoutChanged,
 }
@@ -296,6 +301,9 @@ impl TabsView {
                     let end = t.session.on_exit(*code, tail, false);
                     let record = t.record.take();
                     cx.emit(TabsEvent::Ended { record, end });
+                    if end == EndReason::Failed(rooty_settings::history::Failure::HostKeyChanged) {
+                        self.warn_changed_key(id, tail, window, cx);
+                    }
                 }
             }
             TerminalEvent::SpawnFailed => {
@@ -426,6 +434,82 @@ impl TabsView {
                     i18n.tr("paste-warn-paste", &[]),
                     true,
                     answer(PasteAnswer::Paste),
+                ),
+            ],
+        );
+    }
+
+    /// The connection was refused because the server's key changed (FR-016b): explain the
+    /// risk, show the new fingerprint and the command that removes the old key, and offer to
+    /// check again (reconnect) once the user has dealt with it.
+    fn warn_changed_key(
+        &self,
+        id: SessionId,
+        tail: &str,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(host) = self.live.get(&id).map(|l| l.host.clone()) else {
+            return;
+        };
+        let rooty_ssh::host_keys::Diagnosis::HostKeyChanged(changed) =
+            rooty_ssh::host_keys::diagnose(tail)
+        else {
+            return;
+        };
+        cx.emit(TabsEvent::HostKeyChanged {
+            host: host.id.clone(),
+        });
+        let i18n = &self.i18n;
+        let (file, line) = changed.offending.clone().map_or_else(
+            || ("known_hosts".to_owned(), String::from("?")),
+            |(f, l)| (f.display().to_string(), l.to_string()),
+        );
+        let mut body = vec![
+            i18n.tr_text(
+                "host-key-changed-explain",
+                &[("host", host.id.clone()), ("file", file), ("line", line)],
+            )
+            .into(),
+        ];
+        if let Some(fp) = &changed.new_fingerprint {
+            body.push(
+                i18n.tr_text(
+                    "host-key-changed-fingerprint",
+                    &[("fingerprint", fp.clone())],
+                )
+                .into(),
+            );
+        }
+        let command = rooty_ssh::host_keys::removal_command(
+            &changed,
+            &host.effective.hostname,
+            host.effective.port,
+        );
+        body.push(i18n.tr("host-key-changed-command", &[]).into());
+        let this = cx.entity().downgrade();
+        let copied = command.clone();
+        dialogs::choices(
+            window,
+            cx,
+            i18n.tr("host-key-changed", &[]).into(),
+            body,
+            Some(command.into()),
+            vec![
+                Choice::close(i18n.tr("details-close", &[])),
+                Choice::new(
+                    i18n.tr("host-key-copy-command", &[]),
+                    false,
+                    move |_, cx| {
+                        cx.write_to_clipboard(gpui::ClipboardItem::new_string(copied.clone()));
+                    },
+                ),
+                Choice::new(
+                    i18n.tr("host-key-check-again", &[]),
+                    true,
+                    move |window, cx| {
+                        let _ = this.update(cx, |this, cx| this.reconnect(id, window, cx));
+                    },
                 ),
             ],
         );

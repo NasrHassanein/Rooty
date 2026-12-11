@@ -54,6 +54,8 @@ pub struct RootView {
     themes: rooty_settings::themes::Library,
     /// The overview is shown instead of the active terminal.
     showing_hosts: bool,
+    /// The settings sheet's content while it exists.
+    settings_sheet: Option<(Entity<crate::views::settings::SettingsView>, Subscription)>,
     home: PathBuf,
     watcher: Option<ConfigWatcher>,
     config_changed: async_channel::Sender<()>,
@@ -146,6 +148,7 @@ impl RootView {
             services: None,
             themes: rooty_settings::themes::Library::default(),
             showing_hosts: true,
+            settings_sheet: None,
             home,
             watcher: None,
             config_changed,
@@ -561,6 +564,7 @@ impl RootView {
                         | "tabs::Reconnect"
                         | "terminal::Copy"
                         | "terminal::Paste"
+                        | "app::Settings"
                 ),
             })
             .collect()
@@ -611,6 +615,9 @@ impl Render for RootView {
             .on_action(cx.listener(Self::toggle_switcher))
             .on_action(cx.listener(Self::show_welcome))
             .on_action(cx.listener(|this, _: &act::app::Quit, window, cx| this.quit(window, cx)))
+            .on_action(cx.listener(|this, _: &act::app::Settings, window, cx| {
+                this.open_settings(window, cx);
+            }))
             .size_full()
             .relative()
             .flex()

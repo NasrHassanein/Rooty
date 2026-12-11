@@ -241,7 +241,9 @@ host-key-not-trusted = The server's key is not in your known hosts and was not a
 host-key-changed = The server's key has changed
 host-key-changed-explain = The key { $host } presented is different from the one in { $file } (line { $line }). This can mean someone is intercepting the connection, or the server was reinstalled. Only remove the old key if you know why it changed.
 host-key-changed-fingerprint = New key: { $fingerprint }
-host-key-changed-command = To remove the old key, run: { $command }
+host-key-changed-command = If you know why the key changed, remove the old key with this command, then check again:
+host-key-copy-command = Copy command
+host-key-check-again = Check again
 
 ## ssh discovery (FR-015a).
 ssh-missing = OpenSSH was not found. Install the OpenSSH client, or choose the ssh program in Settings.
