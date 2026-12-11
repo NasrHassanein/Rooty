@@ -30,5 +30,13 @@ let app = AXUIElementCreateApplication(pid_t(CommandLine.arguments[1])!)
 // Ask the app to build its tree (as VoiceOver would).
 AXUIElementSetAttributeValue(app, "AXEnhancedUserInterface" as CFString, kCFBooleanTrue)
 AXUIElementSetAttributeValue(app, "AXManualAccessibility" as CFString, kCFBooleanTrue)
+// The first request activates GPUI's AccessKit adapter; the tree arrives next frame.
+var kids: AnyObject?
+AXUIElementCopyAttributeValue(app, kAXChildrenAttribute as CFString, &kids)
+if let wins = attr(app, kAXWindowsAttribute) as? [AXUIElement] { for w in wins { _ = attr(w, kAXChildrenAttribute) } }
+Thread.sleep(forTimeInterval: 2.0)
+walk(app, 0)
+// Notice text a second later (live region announcement target).
 Thread.sleep(forTimeInterval: 1.0)
+print("SPIKE ax second_pass")
 walk(app, 0)

@@ -25,6 +25,27 @@ use gpui_component::{
     table::{Column, DataTable, TableDelegate, TableState},
 };
 
+gpui::actions!(spike, [PlainTab1, EquivTab1, PlainCtrlShiftA]);
+
+/// Binds Ctrl+Shift+1 twice: as written, and through GPUI's per-layout key equivalents.
+/// Re-run on every layout change, as Rooty would.
+fn bind(cx: &mut App) {
+    cx.clear_key_bindings();
+    log(
+        "layout",
+        format!("id={} name={}", cx.keyboard_layout().id(), cx.keyboard_layout().name()),
+    );
+    let mut bindings = vec![
+        gpui::KeyBinding::new("ctrl-shift-1", PlainTab1, None),
+        gpui::KeyBinding::new("ctrl-shift-a", PlainCtrlShiftA, None),
+    ];
+    match gpui::KeyBinding::load("ctrl-shift-1", Box::new(EquivTab1), None, true, None, cx) {
+        Ok(b) => bindings.push(b),
+        Err(e) => log("equiv_bind_error", e),
+    }
+    cx.bind_keys(bindings);
+}
+
 const HOSTS: [[&str; 3]; 3] = [
     ["web1", "web1.prod.example.com", "prod, web"],
     ["db1", "db1.prod.example.com", "prod, db"],
@@ -56,6 +77,12 @@ impl TableDelegate for Hosts {
     fn cell_text(&self, row_ix: usize, col_ix: usize, _: &App) -> String {
         HOSTS[row_ix][col_ix].to_string()
     }
+    fn cell_label(&self, row_ix: usize, col_ix: usize, _: &App) -> Option<SharedString> {
+        Some(HOSTS[row_ix][col_ix].into())
+    }
+    fn row_label(&self, row_ix: usize, _: &App) -> Option<SharedString> {
+        Some(format!("{}, {}", HOSTS[row_ix][0], HOSTS[row_ix][1]).into())
+    }
 }
 
 struct Probe {
@@ -67,7 +94,11 @@ struct Probe {
 }
 
 fn log(key: &str, value: impl std::fmt::Display) {
-    println!("SPIKE ui {key}={value}");
+    let epoch_ms = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_millis())
+        .unwrap_or(0);
+    println!("SPIKE ui {key}={value} epoch_ms={epoch_ms}");
 }
 
 impl Probe {
@@ -109,6 +140,9 @@ impl Render for Probe {
         div()
             .id("probe")
             .track_focus(&self.focus)
+            .on_action(|_: &PlainTab1, _, _| log("action", "PlainTab1 (ctrl-shift-1 as written)"))
+            .on_action(|_: &EquivTab1, _, _| log("action", "EquivTab1 (ctrl-shift-1 via key equivalents)"))
+            .on_action(|_: &PlainCtrlShiftA, _, _| log("action", "PlainCtrlShiftA"))
             .on_key_down(move |e: &KeyDownEvent, _, _| {
                 let k = &e.keystroke;
                 log(
@@ -149,6 +183,8 @@ fn main() {
     log("os", std::env::consts::OS);
     gpui_platform::application().run(move |cx: &mut App| {
         gpui_component::init(cx);
+        bind(cx);
+        cx.on_keyboard_layout_change(bind).detach();
         let bounds = Bounds::centered(None, size(px(640.), px(480.)), cx);
         cx.open_window(
             WindowOptions {

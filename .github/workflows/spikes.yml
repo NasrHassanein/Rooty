@@ -27,7 +27,7 @@ jobs:
       - name: cargo check with 1.90
         working-directory: spikes
         continue-on-error: true
-        run: cargo check --bins 2>&1 | tail -30
+        run: cargo +1.90 check --bins 2>&1 | tail -30
 
   probes:
     name: probes (${{ matrix.os }})
@@ -59,6 +59,7 @@ jobs:
         shell: bash
 
       - name: Tool versions
+        timeout-minutes: 6
         shell: bash
         continue-on-error: true
         run: |
@@ -71,19 +72,23 @@ jobs:
           fi
 
       - name: T016 update watchdog and rollback
+        timeout-minutes: 6
         shell: bash
         continue-on-error: true
         run: ./target/debug/watchdog_probe all "$RUNNER_TEMP/wd" | tee $OUT/watchdog.log
 
       - name: T011 single instance
+        timeout-minutes: 6
         shell: bash
         continue-on-error: true
         run: ./target/debug/instance_probe all "$RUNNER_TEMP/inst" | tee $OUT/instance.log
 
       - name: T011 SSH_ASKPASS (host-key prompt against github.com)
+        timeout-minutes: 6
         shell: bash
         continue-on-error: true
         run: |
+          command -v timeout >/dev/null || timeout() { perl -e 'alarm shift; exec @ARGV' "$@"; }
           ext=""; [ "$RUNNER_OS" = Windows ] && ext=".exe"
           export SSH_ASKPASS="$(pwd)/target/debug/askpass_probe$ext" SSH_ASKPASS_REQUIRE=force DISPLAY=:0
           export SPIKE_ASKPASS_LOG="$(pwd)/$OUT/askpass.log"
@@ -99,6 +104,7 @@ jobs:
           cat "$SPIKE_ASKPASS_LOG" | sed 's/^/SPIKE askpass log=/'
 
       - name: T011 SSH_ASKPASS password prompt (Windows OpenSSH server on localhost)
+        timeout-minutes: 6
         if: runner.os == 'Windows'
         shell: pwsh
         continue-on-error: true
@@ -113,7 +119,9 @@ jobs:
           $env:SPIKE_ASKPASS_LOG = "$PWD\$env:OUT\askpass-password.log"; $env:SPIKE_ASKPASS_SECRET = $pw
           foreach ($s in "C:\Windows\System32\OpenSSH\ssh.exe", "ssh") {
             "== $s" | Add-Content $env:SPIKE_ASKPASS_LOG
-            $o = & $s -o StrictHostKeyChecking=ask -o UserKnownHostsFile="$env:RUNNER_TEMP\kh2" -o PreferredAuthentications=password rootyspike@localhost whoami 2>&1
+            # OpenSSH for Windows may read the console directly; bound each try to 25 s.
+            $job = Start-Job -ScriptBlock { param($s, $kh) $null | & $s -o ConnectTimeout=10 -o NumberOfPasswordPrompts=1 -o StrictHostKeyChecking=ask -o UserKnownHostsFile=$kh -o PreferredAuthentications=password rootyspike@localhost whoami 2>&1 } -ArgumentList $s, "$env:RUNNER_TEMP\kh2"
+            if (Wait-Job $job -Timeout 25) { $o = Receive-Job $job } else { Stop-Job $job; $o = "TIMED OUT (ssh waited on the console: askpass not used)" }
             "SPIKE askpass password_login[$s]=$o"
             Remove-Item -ErrorAction SilentlyContinue "$env:RUNNER_TEMP\kh2"
           }
@@ -122,6 +130,7 @@ jobs:
           Get-Content $env:SPIKE_ASKPASS_LOG | ForEach-Object { "SPIKE askpass log=$_" }
 
       - name: T010 terminal via PTY (shell)
+        timeout-minutes: 6
         shell: bash
         continue-on-error: true
         run: |
@@ -129,10 +138,11 @@ jobs:
             ./target/debug/term_probe.exe --input 'echo %CD% & ver & mode con\r' --seconds 6 -- cmd.exe | tee $OUT/term-cmd.log
             ./target/debug/term_probe.exe --input 'Write-Host -ForegroundColor Red RED; $Host.UI.RawUI.WindowSize\r' --seconds 8 -- powershell.exe -NoLogo -NoProfile | tee $OUT/term-pwsh.log
           else
-            ./target/debug/term_probe --input 'echo $((6*7)); stty size\r' --seconds 4 -- sh -c 'printf "\033[1;31mRED\033[0m plain\n"; exec sh -i' | tee $OUT/term-sh.log
+            ./target/debug/term_probe --input 'echo $((6*7)); stty size\r' --input2 'stty size\r' --seconds 5 -- sh -c 'printf "\033[1;31mRED\033[0m plain\n"; exec sh -i' | tee $OUT/term-sh.log
           fi
 
       - name: T010 terminal via PTY (ssh to github.com, host key auto-accepted)
+        timeout-minutes: 6
         shell: bash
         continue-on-error: true
         run: |
@@ -140,39 +150,46 @@ jobs:
             -o UserKnownHostsFile="$RUNNER_TEMP/kh4" -T git@github.com | tee $OUT/term-ssh.log
 
       - name: T010 terminal via PTY (ssh to OpenSSH container, Linux)
+        timeout-minutes: 6
         if: runner.os == 'Linux'
         shell: bash
         continue-on-error: true
         working-directory: .
         run: |
           tests/fixtures/sshd/up.sh
-          spikes/target/debug/term_probe --input 'uptime; echo done\r' --seconds 8 -- \
+          spikes/target/debug/term_probe --input 'uptime; tty\r' --input2 'stty size\r' --seconds 8 -- \
             ssh -F tests/fixtures/sshd/config target | tee spikes/$OUT/term-ssh-fixture.log
           tests/fixtures/sshd/down.sh
 
       - name: T009/T013 GUI (Linux)
+        timeout-minutes: 6
         if: runner.os == 'Linux'
         continue-on-error: true
         run: dbus-run-session -- ./ci/linux-gui.sh
       - name: T009/T013 GUI (macOS)
+        timeout-minutes: 6
         if: runner.os == 'macOS'
         continue-on-error: true
         run: ./ci/macos-gui.sh
       - name: T009/T013 GUI (Windows)
+        timeout-minutes: 6
         if: runner.os == 'Windows'
         shell: pwsh
         continue-on-error: true
         run: ./ci/windows-gui.ps1 -Out $env:OUT
 
       - name: T012 tray and rooty:// links (Linux)
+        timeout-minutes: 6
         if: runner.os == 'Linux'
         continue-on-error: true
         run: dbus-run-session -- ./ci/links-linux.sh
       - name: T012 tray and rooty:// links (macOS)
+        timeout-minutes: 6
         if: runner.os == 'macOS'
         continue-on-error: true
         run: ./ci/links-macos.sh
       - name: T012 tray and rooty:// links (Windows)
+        timeout-minutes: 6
         if: runner.os == 'Windows'
         shell: pwsh
         continue-on-error: true

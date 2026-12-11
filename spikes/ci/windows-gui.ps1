@@ -38,8 +38,9 @@ function Dump($el, $depth) {
   try { $t = $el.GetCurrentPattern([System.Windows.Automation.TablePattern]::Pattern)
         $hdr = ($t.Current.GetColumnHeaders() | ForEach-Object { $_.Current.Name }) -join ","
         $extra = " rows=$($t.Current.RowCount) cols=$($t.Current.ColumnCount) headers=$hdr" } catch {}
-  try { $live = $el.GetCurrentPropertyValue([System.Windows.Automation.AutomationProperty]::LookupById(30135)); if ($live) { $extra += " live=$live" } } catch {}
-  "SPIKE uia " + ("  " * $depth) + "$($c.ControlType.ProgrammaticName) name='$($c.Name)' id='$($c.AutomationId)'$extra"
+  try { $g = $el.GetCurrentPattern([System.Windows.Automation.GridPattern]::Pattern); $extra += " grid=$($g.Current.RowCount)x$($g.Current.ColumnCount)" } catch {}
+  try { $gi = $el.GetCurrentPattern([System.Windows.Automation.GridItemPattern]::Pattern); $extra += " cell=$($gi.Current.Row),$($gi.Current.Column)" } catch {}
+  "SPIKE uia " + ("  " * $depth) + "$($c.ControlType.ProgrammaticName) name='$($c.Name)' class='$($c.ClassName)' focusable=$($c.IsKeyboardFocusable)$extra"
   $w = [System.Windows.Automation.TreeWalker]::ControlViewWalker
   $ch = $w.GetFirstChild($el)
   while ($ch -ne $null) { Dump $ch ($depth + 1); $ch = $w.GetNextSibling($ch) }
@@ -83,11 +84,11 @@ foreach ($scale in 1, 2) {
       }
     }
     # Appearance: switch apps to dark and broadcast the change; GPUI should log it.
-    $t0 = Get-Date
+    $t0 = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
     Set-ItemProperty $personalize AppsUseLightTheme 0 -Type DWord
     $r = [IntPtr]::Zero
     [W]::SendMessageTimeout([IntPtr]0xffff, 0x001A, [IntPtr]::Zero, "ImmersiveColorSet", 2, 2000, [ref]$r) | Out-Null
-    "SPIKE ui dark_mode_set_at=$($t0.ToString('o'))" | Add-Content "$Out\keys-windows.log"
+    "SPIKE ui dark_mode_set_epoch_ms=$t0" | Add-Content "$Out\keys-windows.log"
     Start-Sleep 2
     Shot "screen-windows-dark"
     # High contrast and accent are read by Rooty's own module; record the OS values here.

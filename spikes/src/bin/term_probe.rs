@@ -1,6 +1,7 @@
 //! Spike T010: PTY (ConPTY on Windows) + alacritty_terminal grid, headless.
 //!
-//! Usage: `term_probe [--input TEXT] [--seconds N] -- <program> [args...]`
+//! Usage: `term_probe [--input TEXT] [--input2 TEXT] [--seconds N] -- <program> [args...]`
+//! (`--input2` is typed at 3 s, after the resize.)
 //! Spawns the program in a 80x24 PTY, optionally types TEXT (with `\r`) after 1 s,
 //! resizes to 100x30 after 2 s, feeds every byte into an alacritty `Term`, and finally
 //! prints the visible grid as `SPIKE term row=...` lines plus colour/size facts.
@@ -39,11 +40,16 @@ fn log(key: &str, value: impl std::fmt::Display) {
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut args: Vec<String> = std::env::args().skip(1).collect();
     let mut input = None;
+    let mut input2: Option<String> = None;
     let mut seconds = 6u64;
     while let Some(a) = args.first().cloned() {
         match a.as_str() {
             "--input" => {
                 input = Some(args[1].clone());
+                args.drain(..2);
+            }
+            "--input2" => {
+                input2 = Some(args[1].clone());
                 args.drain(..2);
             }
             "--seconds" => {
@@ -85,6 +91,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut parser: Processor = Processor::new();
     let mut typed = false;
     let mut resized = false;
+    let mut typed2 = false;
     let mut bytes = 0usize;
     let mut first_byte_ms = None;
     let deadline = Instant::now() + Duration::from_secs(seconds);
@@ -108,6 +115,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             pair.master.resize(PtySize { rows: 30, cols: 100, pixel_width: 0, pixel_height: 0 })?;
             term.resize(Size { cols: 100, lines: 30 });
             log("resized", "100x30");
+        }
+        if !typed2 && t > Duration::from_secs(3) {
+            typed2 = true;
+            if let Some(text) = &input2 {
+                writer.write_all(text.replace("\\r", "\r").as_bytes())?;
+                writer.flush()?;
+                log("typed2", text);
+            }
         }
         if let Ok(Some(status)) = child.try_wait() {
             // Drain what is left, then stop.

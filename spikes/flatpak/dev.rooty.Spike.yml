@@ -1,0 +1,28 @@
+# Spike T015 manifest. Same finish-args as research R29 (minus display/tray/power, which
+# the headless probes do not use). Network during build is a spike shortcut: Flathub
+# requires offline builds from generated cargo sources.
+app-id: dev.rooty.Spike
+runtime: org.freedesktop.Platform
+runtime-version: "25.08"
+sdk: org.freedesktop.Sdk
+sdk-extensions: [org.freedesktop.Sdk.Extension.rust-stable]
+command: term_probe
+finish-args:
+  - --talk-name=org.freedesktop.Flatpak
+  - --filesystem=~/.ssh
+  - --socket=ssh-auth
+  - --share=network
+build-options:
+  append-path: /usr/lib/sdk/rust-stable/bin
+  build-args: [--share=network]
+modules:
+  - name: probes
+    buildsystem: simple
+    build-commands:
+      - cd flatpak && cargo build --release --locked || cargo build --release
+      - install -Dm755 flatpak/target/release/term_probe /app/bin/term_probe
+      - install -Dm755 flatpak/target/release/askpass_probe /app/bin/askpass_probe
+    sources:
+      - type: dir
+        path: ..
+        skip: [target, flatpak/target, flatpak/.flatpak-builder, flatpak/build]
