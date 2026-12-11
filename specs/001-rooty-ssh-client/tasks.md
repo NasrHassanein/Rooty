@@ -56,10 +56,10 @@ description: "Task list for Rooty Desktop SSH Client"
 ### Tests (write first)
 
 - [X] T017 [P] Tests for atomic write, symlink-chain resolution, backup naming and newest-10 rotation, folder mode 0700 / user-only ACL, permission preservation, and failed write leaving the old file intact in `crates/rooty-fsutil/tests/fsutil.rs` (FR-007, FR-007a, FR-007b)
-- [ ] T018 [P] Tests for versioned files: corrupt → `.corrupt-<ts>` + defaults, newer → read-only + version sibling, older → `.pre-v<old>`, save failure → typed error with in-memory state kept, in `crates/rooty-settings/tests/versioning.rs` (FR-035; contracts/settings-schema.md §Versioning)
-- [ ] T019 [P] Contract tests for every key, default, and range in contracts/settings-schema.md in `crates/rooty-settings/tests/settings_contract.rs` (FR-027)
-- [ ] T020 [P] Tests for per-OS config/state/data/log directories incl. Flatpak `~/.var/app/dev.rooty.Rooty` in `crates/rooty-settings/tests/paths.rs`
-- [ ] T021 [P] Tests for admin policy reading on Linux, macOS, Windows registry and "managed by your administrator" precedence in `crates/rooty-settings/tests/policy.rs` (FR-028b)
+- [X] T018 [P] Tests for versioned files: corrupt → `.corrupt-<ts>` + defaults, newer → read-only + version sibling, older → `.pre-v<old>`, save failure → typed error with in-memory state kept, in `crates/rooty-settings/tests/versioning.rs` (FR-035; contracts/settings-schema.md §Versioning)
+- [X] T019 [P] Contract tests for every key, default, and range in contracts/settings-schema.md in `crates/rooty-settings/tests/settings_contract.rs` (FR-027)
+- [X] T020 [P] Tests for per-OS config/state/data/log directories incl. Flatpak `~/.var/app/dev.rooty.Rooty` in `crates/rooty-settings/tests/paths.rs`
+- [X] T021 [P] Tests for admin policy reading on Linux, macOS, Windows registry and "managed by your administrator" precedence in `crates/rooty-settings/tests/policy.rs` (FR-028b)
 - [ ] T022 [P] Tests for logging: 2 MB × 5 rotation, 14-day pruning, debug expiry after 24 h of running time and the start-up rule (past or > 24 h ahead), redaction of secrets, terminal I/O and history, in `crates/rooty-app/tests/logging.rs` (FR-029, FR-030; research R34)
 - [ ] T023 [P] Tests for Fluent message lookup, OS-locale number/date formatting, and a lint that fails on string literals in UI text in `crates/rooty-app/tests/i18n.rs` (FR-010c)
 - [ ] T024 [P] Contract tests for single instance: lock, `instance.json`, cross-session message, 5 s no-reply error, request validation, no other file opened by the second launch, in `crates/rooty-app/tests/single_instance.rs` (contracts/single-instance.md; FR-033)
@@ -71,10 +71,10 @@ description: "Task list for Rooty Desktop SSH Client"
 ### Implementation
 
 - [X] T029 [P] Implement atomic write-then-rename, symlink resolution, SHA-256 content hash, and backups in `~/.ssh/.rooty-backups/` in `crates/rooty-fsutil/src/{atomic,backup,hash}.rs` (FR-007, FR-007a, FR-007b; data-model.md `ConfigSource.content_hash`)
-- [ ] T030 Implement per-OS and Flatpak directory resolution in `crates/rooty-settings/src/paths.rs` (research R11, R29)
-- [ ] T031 Implement the versioned-file framework (schema version, corrupt/newer/older handling, dirty flag and typed save errors) in `crates/rooty-settings/src/versioned.rs` (FR-035; research R31; data-model.md `TabLayout.schema_version`)
-- [ ] T032 Implement `AppSettings` load/validate/save per contracts/settings-schema.md in `crates/rooty-settings/src/settings.rs` (FR-027)
-- [ ] T033 [P] Implement admin policy reading in `crates/rooty-settings/src/policy.rs` (FR-028b; data-model.md `AdminPolicy.updates_disabled`)
+- [X] T030 Implement per-OS and Flatpak directory resolution in `crates/rooty-settings/src/paths.rs` (research R11, R29)
+- [X] T031 Implement the versioned-file framework (schema version, corrupt/newer/older handling, dirty flag and typed save errors) in `crates/rooty-settings/src/versioned.rs` (FR-035; research R31; data-model.md `TabLayout.schema_version`)
+- [X] T032 Implement `AppSettings` load/validate/save per contracts/settings-schema.md in `crates/rooty-settings/src/settings.rs` (FR-027)
+- [X] T033 [P] Implement admin policy reading in `crates/rooty-settings/src/policy.rs` (FR-028b; data-model.md `AdminPolicy.updates_disabled`)
 - [ ] T034 [P] Implement tracing with size rotation, 14-day pruning, monotonic debug expiry, start-up revert rule, and redaction layer in `crates/rooty-app/src/logging.rs` (FR-029, FR-030; research R14, R34)
 - [ ] T035 [P] Implement Fluent i18n and ICU formatting in `crates/rooty-app/src/i18n.rs` and `crates/rooty-app/locales/en-US/rooty.ftl` (FR-010c)
 - [ ] T036 Implement single-instance lock, `instance.json`, local socket/pipe server and client, OS session detection (incl. Flatpak via `flatpak-spawn --host`) in `crates/rooty-app/src/single_instance.rs` (FR-033; contracts/single-instance.md; data-model.md `InstanceRequest.kind`, `InstanceRequest.hosts`, `InstanceRequest.source`)

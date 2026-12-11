@@ -1,3 +1,13 @@
 //! Rooty-owned files: per-OS paths, versioned TOML files, settings, admin policy, keymaps,
 //! themes, profiles, tab layout and connection history (FR-027, FR-035).
 #![deny(missing_docs)]
+
+pub mod paths;
+pub mod policy;
+pub mod settings;
+pub mod versioned;
+
+pub use paths::{InstallKind, Os, Paths};
+pub use policy::{AdminPolicy, UpdatesState};
+pub use settings::AppSettings;
+pub use versioned::{LoadOutcome, SaveError, Store, VersionedFile};

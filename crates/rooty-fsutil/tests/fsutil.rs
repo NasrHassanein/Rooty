@@ -281,3 +281,25 @@ fn backup_folder_acl_has_only_the_user() {
     let entries = text.lines().filter(|l| l.contains(":(")).count();
     assert_eq!(entries, 1, "{text}");
 }
+
+#[test]
+fn rfc3339_round_trips_and_rejects_bad_input() {
+    use rooty_fsutil::time::{parse_rfc3339, rfc3339};
+    let t = at(1_796_984_100);
+    assert_eq!(rfc3339(t), "2026-12-11T10:15:00Z");
+    assert_eq!(parse_rfc3339("2026-12-11T10:15:00Z"), Some(t));
+    assert_eq!(parse_rfc3339("2026-12-11T12:15:00+02:00"), Some(t));
+    assert_eq!(
+        parse_rfc3339("2026-12-11T10:15:00.5Z"),
+        Some(t + Duration::from_millis(500))
+    );
+    for bad in [
+        "",
+        "2026-13-01T00:00:00Z",
+        "2026-02-30T00:00:00Z",
+        "2026-12-11 10:15",
+        "x",
+    ] {
+        assert_eq!(parse_rfc3339(bad), None, "{bad}");
+    }
+}

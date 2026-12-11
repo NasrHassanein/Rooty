@@ -9,6 +9,7 @@
 pub mod atomic;
 pub mod backup;
 pub mod hash;
+pub mod time;
 
 use std::io;
 use std::path::{Path, PathBuf};
