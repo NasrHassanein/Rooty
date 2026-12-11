@@ -25,6 +25,43 @@ fn linux_defaults_follow_xdg_fallbacks() {
 }
 
 #[test]
+fn socket_folder_is_short_and_per_user() {
+    let p = Paths::resolve(
+        Os::Linux,
+        false,
+        Path::new("/home/u"),
+        env(&[("XDG_RUNTIME_DIR", "/run/user/1000")]),
+    );
+    assert_eq!(p.runtime, PathBuf::from("/run/user/1000/rooty"));
+    let p = Paths::resolve(
+        Os::Linux,
+        true,
+        Path::new("/home/u"),
+        env(&[("XDG_RUNTIME_DIR", "/run/user/1000")]),
+    );
+    assert_eq!(
+        p.runtime,
+        PathBuf::from("/run/user/1000/app/dev.rooty.Rooty")
+    );
+    let p = Paths::resolve(
+        Os::Linux,
+        false,
+        Path::new("/home/u"),
+        env(&[("USER", "ann/../x")]),
+    );
+    assert_eq!(p.runtime, PathBuf::from("/tmp/rooty-annx"));
+    let tmp = "/var/folders/xy/abcdefgh/T";
+    let p = Paths::resolve(
+        Os::MacOs,
+        false,
+        Path::new("/Users/u"),
+        env(&[("TMPDIR", tmp), ("USER", "u")]),
+    );
+    assert_eq!(p.runtime, PathBuf::from(tmp).join("rooty-u"));
+    assert!(p.runtime.join("instance.sock").as_os_str().len() < 104);
+}
+
+#[test]
 fn linux_uses_absolute_xdg_variables_only() {
     let e = env(&[
         ("XDG_CONFIG_HOME", "/cfg"),

@@ -8,6 +8,10 @@
 //! | macOS | `~/Library/Application Support/dev.rooty.Rooty` | config`/state` | config | `~/Library/Logs/Rooty` |
 //! | Windows | `%APPDATA%\rooty\Rooty\config` | `%LOCALAPPDATA%\rooty\Rooty\state` | `…\data` | `…\logs` |
 //!
+//! Sockets go in a short runtime folder: `$XDG_RUNTIME_DIR/rooty` on Linux (Flatpak:
+//! `$XDG_RUNTIME_DIR/app/dev.rooty.Rooty`, shared with the host), `$TMPDIR/rooty-<user>` on
+//! macOS, and `/tmp/rooty-<user>` when `XDG_RUNTIME_DIR` is missing.
+//!
 //! Resolution is a pure function of the OS, environment and home folder ([`Paths::resolve`]),
 //! so every platform's rules are tested on every platform.
 
@@ -65,6 +69,9 @@ pub struct Paths {
     pub logs: PathBuf,
     /// The user's SSH folder (`~/.ssh`); also inside Flatpak, where it is shared with the host.
     pub ssh: PathBuf,
+    /// Short per-user folder for local sockets (Unix socket paths are limited to 104–108
+    /// bytes, ADR 0004). Unused on Windows, which uses named pipes.
+    pub runtime: PathBuf,
 }
 
 impl Paths {
@@ -106,24 +113,32 @@ impl Paths {
                     })
                 };
                 let state = base("XDG_STATE_HOME", ".local/state").join("rooty");
+                let runtime = match abs("XDG_RUNTIME_DIR") {
+                    Some(run) if flatpak => run.join("app").join(FLATPAK_APP_ID),
+                    Some(run) => run.join("rooty"),
+                    None => tmp_runtime(Path::new("/tmp"), &env),
+                };
                 Self {
                     config: base("XDG_CONFIG_HOME", ".config").join("rooty"),
                     data: base("XDG_DATA_HOME", ".local/share").join("rooty"),
                     logs: state.join("logs"),
                     state,
                     ssh,
+                    runtime,
                 }
             }
             Os::MacOs => {
                 let config = home
                     .join("Library/Application Support")
                     .join(FLATPAK_APP_ID);
+                let tmp = abs("TMPDIR").unwrap_or_else(|| PathBuf::from("/tmp"));
                 Self {
                     state: config.join("state"),
                     data: config.clone(),
                     logs: home.join("Library/Logs/Rooty"),
                     config,
                     ssh,
+                    runtime: tmp_runtime(&tmp, &env),
                 }
             }
             Os::Windows => {
@@ -132,6 +147,7 @@ impl Paths {
                 let local = local.join("rooty").join("Rooty");
                 Self {
                     config: roaming.join("rooty").join("Rooty").join("config"),
+                    runtime: local.join("state"),
                     state: local.join("state"),
                     data: local.join("data"),
                     logs: local.join("logs"),
@@ -140,6 +156,18 @@ impl Paths {
             }
         }
     }
+}
+
+/// `<tmp>/rooty-<user>`; the user name keeps users apart in a shared `/tmp`.
+fn tmp_runtime(tmp: &Path, env: &impl Fn(&str) -> Option<String>) -> PathBuf {
+    let user = env("USER")
+        .or_else(|| env("LOGNAME"))
+        .unwrap_or_else(|| "user".into());
+    let user: String = user
+        .chars()
+        .filter(|c| c.is_ascii_alphanumeric() || *c == '_')
+        .collect();
+    tmp.join(format!("rooty-{user}"))
 }
 
 /// Flatpak's own XDG folders under `~/.var/app/<id>/`.
