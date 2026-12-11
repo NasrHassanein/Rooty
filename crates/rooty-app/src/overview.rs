@@ -12,7 +12,7 @@ use rooty_inventory::{Host, Inventory};
 use rooty_settings::settings::ViewMode;
 use rooty_sshconfig::Severity;
 
-use crate::config_watch::Loaded;
+use crate::config_watch::{Loaded, comparable};
 
 /// Above this many hosts the overview shows the "Large config" label (FR-037).
 pub const LARGE_CONFIG: usize = 5_000;
@@ -51,15 +51,30 @@ pub struct ProblemRow {
     pub args: Vec<(&'static str, String)>,
 }
 
-/// `path` with the home folder shown as `~`.
+/// `path` with the home folder shown as `~`. Paths are compared in canonical form, and the
+/// Windows verbatim prefix (`\\?\`) is not shown.
 #[must_use]
 pub fn display_path(path: &Path, home: &Path) -> String {
-    match path.strip_prefix(home) {
-        Ok(rest) if rest.as_os_str().is_empty() => "~".into(),
-        Ok(rest) => format!("~{}{}", std::path::MAIN_SEPARATOR, rest.display()),
-        Err(_) => path.display().to_string(),
+    let tilde = |rest: &Path| {
+        if rest.as_os_str().is_empty() {
+            "~".to_owned()
+        } else {
+            format!("~{}{}", std::path::MAIN_SEPARATOR, rest.display())
+        }
+    };
+    if let Ok(rest) = path.strip_prefix(home) {
+        return tilde(rest);
     }
+    if let Ok(rest) = comparable(path).strip_prefix(comparable(home)) {
+        return tilde(rest);
+    }
+    let text = path.display().to_string();
+    text.strip_prefix(VERBATIM)
+        .map_or(text.clone(), str::to_owned)
 }
+
+/// Windows' verbatim path prefix, as produced by canonicalizing.
+const VERBATIM: &str = r"\\?\";
 
 /// The overview's state.
 pub struct OverviewModel {

@@ -2,3 +2,5 @@
 //! shared command builder, host-key decisions, the askpass helper and saved credentials
 //! (FR-015–FR-017f).
 #![deny(missing_docs)]
+
+pub mod command;

@@ -64,12 +64,20 @@ pub fn load(path: &Path, home: &Path) -> Loaded {
 /// path through `/private`; both resolve to the same canonical path.
 #[must_use]
 pub fn comparable(path: &Path) -> PathBuf {
-    if let Ok(p) = std::fs::canonicalize(path) {
-        return p;
-    }
-    match (path.parent().map(std::fs::canonicalize), path.file_name()) {
-        (Some(Ok(parent)), Some(name)) => parent.join(name),
-        _ => path.to_owned(),
+    // Canonicalize the nearest existing ancestor and put the missing rest back on.
+    let mut missing = Vec::new();
+    let mut current = path;
+    loop {
+        if let Ok(base) = std::fs::canonicalize(current) {
+            return missing.iter().rev().fold(base, |acc, name| acc.join(name));
+        }
+        match (current.parent(), current.file_name()) {
+            (Some(parent), Some(name)) => {
+                missing.push(name.to_owned());
+                current = parent;
+            }
+            _ => return path.to_owned(),
+        }
     }
 }
 
@@ -150,6 +158,17 @@ impl ConfigWatcher {
             let relevant = match result {
                 Ok(events) => {
                     let t = shared.lock().unwrap_or_else(PoisonError::into_inner);
+                    if std::env::var_os("ROOTY_WATCH_DEBUG").is_some() {
+                        for e in &events {
+                            eprintln!(
+                                "watch event {:?} {:?} relevant={:?}",
+                                e.kind,
+                                e.paths,
+                                e.paths.iter().map(|p| t.is_relevant(p)).collect::<Vec<_>>()
+                            );
+                        }
+                        eprintln!("targets {t:?}");
+                    }
                     events
                         .iter()
                         .flat_map(|e| e.paths.iter())

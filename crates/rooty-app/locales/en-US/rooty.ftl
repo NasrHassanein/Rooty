@@ -155,3 +155,29 @@ layout-default-fixed = The Default layout cannot be deleted or renamed.
 layout-not-found = That layout no longer exists.
 
 dialog-cancel = Cancel
+
+## Host details (FR-004, FR-016c).
+details-title = { $host }
+details-defined-in = Defined in { $source }
+details-hostname = Host name
+details-user = User
+details-port = Port
+details-aliases = Aliases
+details-proxy-jump = Jump hosts
+details-proxy-command = Uses ProxyCommand
+details-identity-files = Identity files
+details-strict-host-key-checking = StrictHostKeyChecking
+details-user-known-hosts-file = UserKnownHostsFile
+details-known-hosts-command = KnownHostsCommand
+details-server-alive-interval = ServerAliveInterval
+details-tags = Tags
+details-close = Close
+host-key-off-explain = This host's SSH config turns host key checking off. Rooty, like ssh, will connect without verifying the server's identity, so a server pretending to be this host would not be noticed.
+host-key-accept-new-explain = This host's SSH config accepts keys of servers seen for the first time without asking. A changed key is still refused.
+ssh-g-run = Show what ssh will use (ssh -G)
+ssh-g-running = Running ssh -G…
+ssh-g-title = Settings from ssh -G
+ssh-g-not-started = Could not run ssh: { $reason }
+ssh-g-timed-out = ssh -G did not finish within { $seconds } seconds and was stopped.
+ssh-g-failed = ssh -G failed: { $message }
+ssh-g-failed-code = ssh -G failed with exit code { $code }.

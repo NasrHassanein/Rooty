@@ -47,8 +47,10 @@ fn start(config: Option<&str>) -> Fixture {
         let _ = tx.send(());
     })
     .unwrap();
-    // Let the OS watcher settle before changing files.
-    std::thread::sleep(Duration::from_millis(200));
+    // Let the OS watcher settle, then drop signals for the setup writes above: macOS can
+    // deliver events from just before the watch started.
+    std::thread::sleep(Duration::from_millis(600));
+    while rx.try_recv().is_ok() {}
     Fixture {
         _dir: dir,
         home,

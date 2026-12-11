@@ -5929,6 +5929,7 @@ dependencies = [
  "rooty-fsutil",
  "rooty-inventory",
  "rooty-settings",
+ "rooty-ssh",
  "rooty-sshconfig",
  "serde",
  "serde_json",

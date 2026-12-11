@@ -7,6 +7,7 @@ pub mod app_state;
 pub mod command_palette;
 pub mod config_watch;
 pub mod focus;
+pub mod host_details;
 pub mod i18n;
 pub mod logging;
 pub mod notices;
