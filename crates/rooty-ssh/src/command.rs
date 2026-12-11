@@ -47,7 +47,12 @@ pub struct SshCommand {
     program: PathBuf,
     args: Vec<OsString>,
     env: Vec<(OsString, OsString)>,
+    resize_wrapper: bool,
 }
+
+/// Host-side wrapper that turns SIGUSR1 into SIGWINCH for `ssh` (ADR 0007): `flatpak-spawn`
+/// does not forward SIGWINCH and the host `ssh` is not in the PTY's foreground group.
+pub const FLATPAK_RESIZE_WRAPPER: &str = "exec 3<&0; prog=$1; shift; trap \"kill -WINCH \\$pid\" USR1; \"$prog\" \"$@\" <&3 & pid=$!; while :; do wait $pid; rc=$?; kill -0 $pid 2>/dev/null || exit $rc; done";
 
 impl SshCommand {
     /// `ssh` (found on `PATH`, or the host's in Flatpak).
@@ -58,6 +63,7 @@ impl SshCommand {
             program: PathBuf::from("ssh"),
             args: Vec::new(),
             env: Vec::new(),
+            resize_wrapper: false,
         }
     }
 
@@ -144,6 +150,20 @@ impl SshCommand {
         me.arg("--").arg(alias).arg("sh").arg("-s")
     }
 
+    /// For sessions in a PTY: in Flatpak, run `ssh` inside the resize wrapper; the caller then
+    /// sends SIGUSR1 to the child after every resize (see [`Self::resize_signal`]).
+    #[must_use]
+    pub fn forward_resize(mut self) -> Self {
+        self.resize_wrapper = true;
+        self
+    }
+
+    /// Whether the caller must signal the child (SIGUSR1) after a PTY resize.
+    #[must_use]
+    pub fn resize_signal(&self) -> bool {
+        self.resize_wrapper && self.sandbox == Sandbox::Flatpak
+    }
+
     /// Environment set for `ssh`.
     #[must_use]
     pub fn envs(&self) -> &[(OsString, OsString)] {
@@ -164,6 +184,15 @@ impl SshCommand {
                     e.push("=");
                     e.push(v);
                     args.push(e);
+                }
+                if self.resize_wrapper {
+                    // sh -c WRAPPER $0 $1=program $2...=ssh arguments
+                    args.extend([
+                        "sh".into(),
+                        "-c".into(),
+                        FLATPAK_RESIZE_WRAPPER.into(),
+                        "rooty-ssh".into(),
+                    ]);
                 }
                 args.push(self.program.clone().into_os_string());
                 args.extend(self.args.iter().cloned());

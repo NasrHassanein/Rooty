@@ -184,3 +184,43 @@ fn discovery_runs_the_version_check() {
         }
     );
 }
+
+#[test]
+fn flatpak_sessions_run_inside_the_resize_wrapper() {
+    let c = SshCommand::new(Sandbox::Flatpak)
+        .forward_resize()
+        .session("web", Some(5));
+    assert!(c.resize_signal());
+    let (prog, a) = c.argv();
+    assert_eq!(prog, "flatpak-spawn");
+    let a = strs(&a);
+    assert_eq!(a[..3], ["--host", "sh", "-c"]);
+    assert_eq!(a[4..], ["rooty-ssh", "ssh", "--", "web"]);
+    assert!(
+        !SshCommand::new(Sandbox::None)
+            .forward_resize()
+            .resize_signal(),
+        "only needed in Flatpak"
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn the_resize_wrapper_runs_the_program_and_keeps_its_exit_code() {
+    use rooty_ssh::command::FLATPAK_RESIZE_WRAPPER;
+    let out = std::process::Command::new("sh")
+        .args([
+            "-c",
+            FLATPAK_RESIZE_WRAPPER,
+            "rooty-ssh",
+            "sh",
+            "-c",
+            "echo \"$1\"; exit 7",
+            "x",
+            "hello world",
+        ])
+        .output()
+        .unwrap();
+    assert_eq!(String::from_utf8_lossy(&out.stdout), "hello world\n");
+    assert_eq!(out.status.code(), Some(7));
+}
