@@ -586,7 +586,7 @@ fn in_range(r: std::ops::RangeInclusive<i64>) -> impl Fn(i64) -> bool {
     move |n| r.contains(&n)
 }
 
-fn valid_name(name: &str) -> bool {
+pub(crate) fn valid_name(name: &str) -> bool {
     limits::NAME_CHARS.contains(&name.chars().count())
 }
 

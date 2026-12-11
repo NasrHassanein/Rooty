@@ -1,10 +1,8 @@
 //! How the overview is shown (data-model.md `ViewState`; FR-008, FR-008a, FR-010).
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 
-use rooty_settings::settings::{
-    ColumnId, ColumnLayout, DEFAULT_NAME, Grouping, SortKey, ViewMode, ViewSettings,
-};
+use rooty_settings::settings::{ColumnId, ColumnLayout, Grouping, SortKey, ViewMode, ViewSettings};
 
 /// Metric columns: shown only when metrics are on for a visible host.
 pub const METRIC_COLUMNS: [ColumnId; 6] = [
@@ -81,17 +79,6 @@ impl ViewState {
             SortKey::Column(c) if METRIC_COLUMNS.contains(&c) && !metrics_on => SortKey::Alias,
             k => k,
         }
-    }
-
-    /// The active layout, or `Default` when the saved name no longer exists.
-    #[must_use]
-    pub fn active_layout<'a>(
-        &self,
-        layouts: &'a BTreeMap<String, ColumnLayout>,
-    ) -> Option<&'a ColumnLayout> {
-        layouts
-            .get(&self.active_column_layout)
-            .or_else(|| layouts.get(DEFAULT_NAME))
     }
 
     /// Columns to draw from `layout`: metric columns only when metrics are on.

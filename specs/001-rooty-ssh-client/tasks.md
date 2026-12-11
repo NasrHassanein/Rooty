@@ -105,7 +105,7 @@ description: "Task list for Rooty Desktop SSH Client"
 - [X] T048 [P] [US1] Tests for parse problems with file:line and other hosts still shown in `crates/rooty-sshconfig/tests/problems.rs` (FR-006)
 - [X] T049 [P] [US1] Tests for fuzzy matching and ranking tiers (exact alias, prefix, closeness, recency, alias) in `crates/rooty-inventory/tests/search.rs` (FR-009)
 - [X] T050 [P] [US1] Tests for sort by alias, hostname, health order, and list column with reversal in `crates/rooty-inventory/tests/sort.rs` (FR-010, FR-008a)
-- [ ] T051 [P] [US1] Tests for column layouts (Default undeletable, alias required, widths 40–800, active layout fallback) in `crates/rooty-settings/tests/columns.rs` (FR-008a)
+- [X] T051 [P] [US1] Tests for column layouts (Default undeletable, alias required, widths 40–800, active layout fallback) in `crates/rooty-settings/tests/columns.rs` (FR-008a)
 - [ ] T052 [P] [US1] Tests for config-path selection and reload within 5 s incl. editors that save by rename in `crates/rooty-app/tests/config_watch.rs` (FR-001, FR-005)
 - [ ] T053 [P] [US1] View-model tests for the overview: cards/list persistence, empty states, parse-problem panel, "Large config" label above 5,000 hosts, list exposed as a table in `crates/rooty-app/tests/overview.rs` (FR-006, FR-008, FR-008a, FR-037)
 - [ ] T054 [P] [US1] View-model tests for the host switcher and the welcome panel (shown once, reopenable, crash choice off, AppImage-only link opt-in unchecked) in `crates/rooty-app/tests/{host_switcher,welcome}.rs` (FR-010a, FR-031, FR-032, FR-033a)
@@ -121,7 +121,7 @@ description: "Task list for Rooty Desktop SSH Client"
 - [X] T061 [P] [US1] Implement the `Host` model and extraction in `crates/rooty-inventory/src/host.rs` (FR-003, FR-004, FR-016c; data-model.md `Host.id`, `Host.aliases`, `Host.tags`, `Host.source`, `Host.match_dependent`, `Host.host_key_policy`)
 - [X] T062 [P] [US1] Implement fuzzy search with tiered ranking and a recency hook in `crates/rooty-inventory/src/search.rs` (FR-009; research R17)
 - [X] T063 [P] [US1] Implement sorting and view state in `crates/rooty-inventory/src/{sort,view_state}.rs` (FR-008, FR-010; data-model.md `ViewState.view_mode`, `ViewState.grouping`, `ViewState.sort`, `ViewState.sort_descending`, `ViewState.active_column_layout`, `ViewState.search_query`)
-- [ ] T064 [P] [US1] Implement column layouts in `crates/rooty-settings/src/columns.rs` (FR-008a; data-model.md `ColumnLayout.name`, `ColumnLayout.columns`, `ColumnLayout.widths`)
+- [X] T064 [P] [US1] Implement column layouts in `crates/rooty-settings/src/columns.rs` (FR-008a; data-model.md `ColumnLayout.name`, `ColumnLayout.columns`, `ColumnLayout.widths`)
 - [ ] T065 [US1] Implement config-path selection and file watching in `crates/rooty-app/src/config_watch.rs` (FR-001, FR-005; research R10)
 - [ ] T066 [US1] Implement the host card view with metric slots and the FR-016c text marker in `crates/rooty-app/src/views/host_card.rs` (FR-004, FR-016c, FR-019a)
 - [ ] T067 [US1] Implement the list view as an accessible table with show/hide/reorder/resize, saved layouts, and header sort in `crates/rooty-app/src/views/host_list.rs` (FR-008a)
@@ -130,7 +130,7 @@ description: "Task list for Rooty Desktop SSH Client"
 - [ ] T070 [US1] Implement the quick host switcher in `crates/rooty-app/src/views/host_switcher.rs` (FR-009, FR-010a)
 - [ ] T071 [US1] Implement AppImage `rooty://` registration and unregistration in `crates/rooty-app/src/link_registration.rs` (FR-033a; research R26)
 - [ ] T072 [US1] Implement the welcome panel incl. AppImage link-handler opt-in in `crates/rooty-app/src/views/welcome.rs` (FR-031, FR-032, FR-033a; data-model.md `AppSettings.link_handler`)
-- [ ] T073 [US1] Persist view state and column layouts through settings in `crates/rooty-settings/src/view_state.rs` (FR-008, FR-008a)
+- [X] T073 [US1] Persist view state and column layouts through settings in `crates/rooty-settings/src/view_state.rs` (FR-008, FR-008a)
 
 **Checkpoint**: US1 complete — quickstart S1 passes
 

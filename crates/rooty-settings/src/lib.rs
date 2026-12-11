@@ -2,10 +2,12 @@
 //! themes, profiles, tab layout and connection history (FR-027, FR-035).
 #![deny(missing_docs)]
 
+pub mod columns;
 pub mod paths;
 pub mod policy;
 pub mod settings;
 pub mod versioned;
+pub mod view_state;
 
 pub use paths::{InstallKind, Os, Paths};
 pub use policy::{AdminPolicy, UpdatesState};
