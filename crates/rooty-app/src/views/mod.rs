@@ -9,5 +9,6 @@ pub mod host_switcher;
 pub mod notice_area;
 pub mod overview;
 pub mod root;
+pub mod terminal_tab;
 pub mod theme;
 pub mod welcome;

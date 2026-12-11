@@ -110,3 +110,33 @@ fn scrollback_moves_the_view_and_hides_the_cursor() {
     emu.feed(b"\x1b[?2004h\x1b[?1h");
     assert!(emu.bracketed_paste() && emu.app_cursor());
 }
+
+#[test]
+fn selections_are_highlighted_and_copied() {
+    let palette = builtins()[0].dark.clone();
+    let mut emu = Emulator::new(Size { cols: 20, rows: 4 }, 1000);
+    emu.feed(b"hello world\r\nsecond line");
+    emu.start_selection(0, 6, false, false);
+    emu.extend_selection(1, 5);
+    assert_eq!(emu.selection_text().as_deref(), Some("world\nsecond"));
+    let f = build(emu.term(), &palette, CursorStyle::Block, false);
+    let sel: Vec<_> = f.rows[0]
+        .iter()
+        .filter(|r| r.style.bg == Some(palette.selection))
+        .collect();
+    assert_eq!(sel.first().map(|r| r.col), Some(6));
+    emu.start_selection(1, 1, true, false);
+    assert_eq!(
+        emu.selection_text().as_deref(),
+        Some("second"),
+        "double click selects a word"
+    );
+    emu.start_selection(0, 0, false, true);
+    assert_eq!(
+        emu.selection_text().as_deref(),
+        Some("hello world\n"),
+        "triple click selects the line"
+    );
+    emu.clear_selection();
+    assert_eq!(emu.selection_text(), None);
+}

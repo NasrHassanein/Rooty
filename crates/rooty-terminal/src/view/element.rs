@@ -4,8 +4,8 @@
 
 use gpui::{
     App, BorderStyle, Bounds, Font, FontStyle, FontWeight, Hsla, IntoElement, Pixels, Point,
-    SharedString, StrikethroughStyle, TextAlign, TextRun, UnderlineStyle, Window, canvas, fill,
-    outline, point, px, size,
+    SharedString, StrikethroughStyle, Styled as _, TextAlign, TextRun, UnderlineStyle, Window,
+    canvas, fill, outline, point, px, size,
 };
 use rooty_settings::settings::CursorStyle;
 use rooty_settings::themes::Rgb;
@@ -79,11 +79,41 @@ pub struct CursorView {
     pub focused: bool,
 }
 
+/// Called during layout with the terminal's bounds, so the owner can resize the grid and
+/// map mouse positions to cells.
+pub type OnSize = Box<dyn Fn(Bounds<Pixels>, &mut Window, &mut App)>;
+
 /// The element for one frame.
-pub fn terminal(frame: Frame, metrics: Metrics, cursor: CursorView) -> impl IntoElement {
+pub fn terminal(
+    frame: Frame,
+    metrics: Metrics,
+    cursor: CursorView,
+    on_size: OnSize,
+) -> impl IntoElement {
     canvas(
-        |_, _, _| (),
+        move |bounds, window, cx| on_size(bounds, window, cx),
         move |bounds, (), window, cx| paint(&frame, &metrics, cursor, bounds, window, cx),
+    )
+    .size_full()
+}
+
+/// The visible cell under a position inside the terminal's bounds.
+#[must_use]
+pub fn cell_at(
+    metrics: &Metrics,
+    origin: Point<Pixels>,
+    position: Point<Pixels>,
+) -> (usize, usize) {
+    let rel = position - origin;
+    let index = |v: Pixels, one: Pixels| {
+        // Clamped to 0 and below the grid size first, so the cast cannot truncate.
+        #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+        let n = (v / one).floor().clamp(0.0, f32::from(u16::MAX)) as usize;
+        n
+    };
+    (
+        index(rel.y, metrics.cell.height),
+        index(rel.x, metrics.cell.width),
     )
 }
 

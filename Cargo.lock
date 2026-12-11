@@ -6174,6 +6174,7 @@ dependencies = [
  "rooty-settings",
  "rooty-ssh",
  "rooty-sshconfig",
+ "rooty-terminal",
  "serde",
  "serde_json",
  "sys-locale",

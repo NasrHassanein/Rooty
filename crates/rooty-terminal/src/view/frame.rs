@@ -129,7 +129,7 @@ impl Colors<'_> {
     }
 }
 
-fn cell_style(colors: &Colors<'_>, cell: &Cell, background: Rgb) -> Style {
+fn cell_style(colors: &Colors<'_>, cell: &Cell, background: Rgb, selection: Option<Rgb>) -> Style {
     let mut fg = colors.resolve(cell.fg);
     let mut bg = colors.resolve(cell.bg);
     if cell.flags.contains(Flags::BOLD)
@@ -149,9 +149,12 @@ fn cell_style(colors: &Colors<'_>, cell: &Cell, background: Rgb) -> Style {
     if cell.flags.contains(Flags::HIDDEN) {
         fg = bg;
     }
+    if let Some(sel) = selection {
+        bg = sel;
+    }
     Style {
         fg,
-        bg: (bg != background || inverse).then_some(bg),
+        bg: (bg != background || inverse || selection.is_some()).then_some(bg),
         bold: cell.flags.contains(Flags::BOLD),
         italic: cell.flags.contains(Flags::ITALIC),
         underline: cell.flags.intersects(Flags::ALL_UNDERLINES),
@@ -234,12 +237,12 @@ pub fn build<T: EventListener>(
         let Some(runs) = rows.get_mut(row) else {
             continue;
         };
-        push_cell(
-            runs,
-            indexed.point.column.0,
-            cell,
-            cell_style(&colors, cell, palette.background),
-        );
+        let selected = content
+            .selection
+            .is_some_and(|s| s.contains(indexed.point))
+            .then_some(palette.selection);
+        let style = cell_style(&colors, cell, palette.background, selected);
+        push_cell(runs, indexed.point.column.0, cell, style);
     }
     rows.iter_mut().for_each(trim_trailing);
     let cursor = (content.cursor.shape != CursorShape::Hidden)

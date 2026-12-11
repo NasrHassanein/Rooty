@@ -132,6 +132,56 @@ impl Emulator {
         self.term.grid().history_size()
     }
 
+    /// Starts a selection at a visible cell (`row` counted from the top of the view).
+    /// `words` selects whole words (double click), `lines` whole lines (triple click).
+    pub fn start_selection(&mut self, row: usize, col: usize, words: bool, lines: bool) {
+        use alacritty_terminal::selection::{Selection, SelectionType};
+        let kind = if lines {
+            SelectionType::Lines
+        } else if words {
+            SelectionType::Semantic
+        } else {
+            SelectionType::Simple
+        };
+        let point = self.grid_point(row, col);
+        self.term.selection = Some(Selection::new(
+            kind,
+            point,
+            alacritty_terminal::index::Side::Left,
+        ));
+    }
+
+    /// Extends the selection to a visible cell.
+    pub fn extend_selection(&mut self, row: usize, col: usize) {
+        let point = self.grid_point(row, col);
+        if let Some(sel) = self.term.selection.as_mut() {
+            sel.update(point, alacritty_terminal::index::Side::Right);
+        }
+    }
+
+    /// Drops the selection.
+    pub fn clear_selection(&mut self) {
+        self.term.selection = None;
+    }
+
+    /// The selected text, if any.
+    #[must_use]
+    pub fn selection_text(&self) -> Option<String> {
+        self.term.selection_to_string().filter(|s| !s.is_empty())
+    }
+
+    fn grid_point(&self, row: usize, col: usize) -> Point {
+        use alacritty_terminal::grid::Dimensions as _;
+        let grid = self.term.grid();
+        let row = row.min(grid.screen_lines().saturating_sub(1));
+        let col = col.min(grid.columns().saturating_sub(1));
+        let offset = i32::try_from(grid.display_offset()).unwrap_or(i32::MAX);
+        Point::new(
+            Line(i32::try_from(row).unwrap_or(i32::MAX) - offset),
+            Column(col),
+        )
+    }
+
     /// The emulator (for rendering).
     #[must_use]
     pub fn term(&self) -> &Term<impl EventListener> {

@@ -199,3 +199,88 @@ welcome-tip-switcher = Press { $switcher } to jump to any host by typing part of
 welcome-tip-focus = Press { $focus } to move between the host list, tabs and terminal.
 welcome-tip-tray = Rooty can keep running in the tray when you close its window: see Settings, Window.
 welcome-close = Get started
+
+## Terminal tabs (FR-017a, FR-017b, FR-017h, FR-017j).
+tabs-hosts = Hosts
+tab-close = Close tab
+tab-reconnect = Reconnect
+tab-connecting = connecting
+tab-disconnected = disconnected
+tab-host-not-in-config = host no longer in config
+tab-host-not-in-config-explain = This host is no longer in your SSH config, so it cannot be reconnected. The session that is open keeps running.
+tab-reconnect-running = The session is still running.
+tab-reconnect-hint = Press Enter or choose Reconnect to connect again.
+tab-label = { $host }, { $state }
+tab-state-connected = connected
+tab-close-confirm-title = Close the session to { $host }?
+tab-close-confirm-body = The connection will be closed. Programs running in it will be stopped unless they were started to keep running.
+tab-close-confirm-ok = Close session
+quit-confirm-title = Quit Rooty?
+quit-confirm-body = { $count ->
+    [one] One session is open. It will be closed.
+   *[other] { $count } sessions are open. They will be closed.
+}
+quit-confirm-ok = Quit
+
+## How a session ended (FR-016, FR-017i).
+end-running = running
+end-user-closed = closed
+end-remote-disconnect = closed by the server
+end-network-lost = connection lost
+end-ended-unexpectedly = ended unexpectedly
+failure-unreachable = could not reach the host
+failure-auth-rejected = login was rejected
+failure-host-key-changed = the host's key has changed
+failure-host-key-rejected = the host's key was not accepted
+failure-ssh-missing = ssh could not be started
+failure-other = the connection failed
+failure-hop-connect = Could not connect to { $host } port { $port }: { $reason }
+failure-hop-resolve = The name { $host } could not be found.
+failure-hop-forward = The jump host was reached but could not reach the next host: { $reason }
+host-key-not-trusted = The server's key is not in your known hosts and was not accepted.
+host-key-changed = The server's key has changed
+host-key-changed-explain = The key { $host } presented is different from the one in { $file } (line { $line }). This can mean someone is intercepting the connection, or the server was reinstalled. Only remove the old key if you know why it changed.
+host-key-changed-fingerprint = New key: { $fingerprint }
+host-key-changed-command = To remove the old key, run: { $command }
+
+## ssh discovery (FR-015a).
+ssh-missing = OpenSSH was not found. Install the OpenSSH client, or choose the ssh program in Settings.
+ssh-too-old = This OpenSSH is too old ({ $version }). Rooty needs OpenSSH 8.4 or newer.
+ssh-unrecognized = The ssh program did not report an OpenSSH version. Choose an OpenSSH client in Settings.
+
+## Remote sequences and paste (FR-017e).
+clipboard-ask-title = { $host } wants to copy text to your clipboard
+clipboard-ask-body = The program running on { $host } asked to put this text on your clipboard:
+clipboard-allow-once = Allow once
+clipboard-deny = Deny
+clipboard-always = Always allow for this host
+paste-warn-title = Paste several lines into { $host }?
+paste-warn-body = This text has line breaks or control characters. Each line may run as a command as soon as it is pasted.
+paste-warn-paste = Paste
+paste-warn-dont-ask = Paste, and don't ask again for this host
+hyperlink-open-title = Open this link?
+hyperlink-open-body = The terminal link points to: { $url }
+hyperlink-open-ok = Open link
+
+## Secrets (FR-017, FR-017f).
+secret-prompt-password = Password for { $host }
+secret-prompt-passphrase = Passphrase for the key { $key } (connecting to { $host })
+secret-prompt-ok = Connect
+save-secret-title = Save in the system keychain?
+save-secret-body = Rooty can keep this { $kind } for { $host } in your system's credential store and use it next time.
+save-secret-kind-password = password
+save-secret-kind-passphrase = passphrase
+save-secret-yes = Save
+save-secret-no = Don't save
+
+## Appearance profiles and themes (FR-017g).
+profile-error-name = A profile name must have 1 to 40 characters, without spaces at the ends.
+profile-error-taken = Another profile already has this name.
+profile-error-unknown = This profile no longer exists.
+profile-error-default = The Default profile cannot be renamed or deleted.
+profile-error-font-size = The font size must be between 6 and 72.
+theme-error-extension = Rooty can import iTerm2 (.itermcolors), Windows Terminal (.json), Base16 (.yaml) and Alacritty (.toml) themes.
+theme-error-too-large = The file is larger than 1 MB.
+theme-error-parse = The file could not be read: { $reason }
+theme-error-missing = The color { $color } is missing.
+theme-error-bad-color = The color { $color } is not a valid color.
