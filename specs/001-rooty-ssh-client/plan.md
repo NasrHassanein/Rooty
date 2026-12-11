@@ -23,7 +23,7 @@ FR-018a, FR-024a, FR-028d, FR-032–FR-038 and SC-010–SC-014.
 
 ## Technical Context
 
-**Language/Version**: Rust stable, MSRV 1.92 (ADR 0012; pinned in `rust-toolchain.toml`), edition 2024
+**Language/Version**: Rust stable, MSRV 1.100 (ADR 0012; pinned in `rust-toolchain.toml`), edition 2024
 
 **Primary Dependencies** (each justified in research.md; exact versions pinned at T001):
 

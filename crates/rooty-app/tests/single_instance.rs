@@ -32,12 +32,13 @@ fn short_tempdir() -> tempfile::TempDir {
 }
 
 fn listing(dir: &Path) -> Vec<String> {
-    let mut v: Vec<String> = fs::read_dir(dir)
-        .map(|r| {
+    let mut v: Vec<String> = fs::read_dir(dir).map_or_else(
+        |_| Vec::new(),
+        |r| {
             r.map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
                 .collect()
-        })
-        .unwrap_or_default();
+        },
+    );
     v.sort();
     v
 }

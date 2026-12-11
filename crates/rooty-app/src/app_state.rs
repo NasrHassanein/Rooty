@@ -61,8 +61,7 @@ impl AppState {
                 tracing::warn!(%reason, "settings file reset");
                 let kept = kept
                     .as_ref()
-                    .map(|p| p.display().to_string())
-                    .unwrap_or_default();
+                    .map_or_else(String::new, |p| p.display().to_string());
                 notices.raise(
                     NoticeKind::FileReset,
                     NoticeContent::new("notice-file-reset")

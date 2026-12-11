@@ -18,14 +18,14 @@ exclude = ["spikes"]
 [workspace.package]
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.92"
+rust-version = "1.100"
 license = "Apache-2.0"
 publish = false
 
 # Every third-party crate is pinned to an exact version (plan.md §Technical Context, T001).
 # Each is justified in specs/001-rooty-ssh-client/research.md. Versions were chosen so that
-# every crate's own minimum Rust version is <= our MSRV (1.92, raised from 1.90 by
-# docs/adr/0012-gpui-stack-and-msrv.md because GPUI's own dependencies need it).
+# every crate's own minimum Rust version is <= our MSRV (1.100, raised from 1.90 by
+# docs/adr/0012-gpui-stack-and-msrv.md because gpui-pre 0.3.16 needs it).
 # Member crates reference these with `workspace = true` and only list what they use.
 [workspace.dependencies]
 # Internal crates

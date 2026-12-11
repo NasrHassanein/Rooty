@@ -271,7 +271,7 @@ lint test fails on string literals passed to text elements in `rooty-app`.
 
 ## R16. Tooling and quality gates (Constitution I, V, VII)
 
-**Decision**: Rust stable (MSRV pinned in `rust-toolchain.toml`, 1.92+, ADR 0012), `cargo fmt`,
+**Decision**: Rust stable (MSRV pinned in `rust-toolchain.toml`, 1.100+, ADR 0012), `cargo fmt`,
 `cargo clippy -D warnings`, `#![deny(missing_docs)]` on library crates, `cargo test`
 (+ `cargo nextest` in CI), `proptest` for parsers, `insta` for snapshot tests,
 `cargo-llvm-cov` for changed-code coverage, `cargo-deny` for licenses/advisories (rejects

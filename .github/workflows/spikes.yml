@@ -18,19 +18,19 @@ env:
 
 jobs:
   msrv:
-    name: GPUI on Rust 1.92?
+    name: GPUI on Rust 1.100?
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@1.92
+      - uses: dtolnay/rust-toolchain@1.100
       - run: ./script/linux-deps.sh
-      - name: cargo check with 1.92
+      - name: cargo check with 1.100
         working-directory: spikes
         continue-on-error: true
         # pipefail: without it `| tail` hid cargo's failure and the job looked green.
         run: |
           set -o pipefail
-          cargo +1.92 check --bins 2>&1 | tail -30
+          cargo +1.100 check --bins 2>&1 | tail -30
 
   probes:
     name: probes (${{ matrix.os }})
