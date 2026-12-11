@@ -3,9 +3,11 @@
 #![deny(missing_docs)]
 
 pub mod columns;
+pub mod history;
 pub mod paths;
 pub mod policy;
 pub mod settings;
+pub mod tab_layout;
 pub mod versioned;
 pub mod view_state;
 

@@ -4,3 +4,4 @@
 #![deny(missing_docs)]
 
 pub mod command;
+pub mod discover;

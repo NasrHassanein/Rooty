@@ -5986,6 +5986,9 @@ dependencies = [
 [[package]]
 name = "rooty-ssh"
 version = "0.1.0"
+dependencies = [
+ "tempfile",
+]
 
 [[package]]
 name = "rooty-sshconfig"

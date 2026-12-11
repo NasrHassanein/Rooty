@@ -37,7 +37,10 @@ impl HostDetailsView {
         self.ssh_g = SshG::Running;
         cx.notify();
         let command = SshCommand::new(Sandbox::current())
-            .config_file(&self.config_path)
+            .config_choice(
+                &self.config_path,
+                &crate::config_watch::ssh_dir(&self.home).join("config"),
+            )
             .print_config(&self.host.id);
         cx.spawn(async move |this, cx| {
             let result = cx
