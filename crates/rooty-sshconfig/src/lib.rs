@@ -12,4 +12,4 @@ pub mod resolve;
 
 pub use include::{Block, BlockKind, ConfigSet, LineRef};
 pub use parser::{ConfigSource, Directive, Line, LineEnding, LineKind, ParseProblem, Severity};
-pub use resolve::{EffectiveSettings, HostKeyPolicy, Resolved};
+pub use resolve::{EffectiveSettings, HostKeyPolicy, Resolved, Resolver};

@@ -1,9 +1,11 @@
 //! Effective settings for one alias, by OpenSSH's "first obtained value wins" rule, and the
 //! host-key policy they imply (data-model.md `Host.effective`; FR-004, FR-016c).
 
+use std::collections::HashMap;
+
 use crate::include::{Block, BlockKind, ConfigSet, LineRef};
 use crate::parser::LineKind;
-use crate::pattern::{host_patterns_match, pattern_list_match};
+use crate::pattern::{host_patterns_match, is_wildcard, pattern_list_match};
 
 /// Settings Rooty shows and uses.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
@@ -144,9 +146,67 @@ impl ConfigSet {
     }
 
     /// Effective settings for `alias`. `Match` blocks that can only be decided at connect
-    /// time are not applied; they set `match_dependent`.
+    /// time are not applied; they set `match_dependent`. To resolve many aliases, build a
+    /// [`Resolver`] once.
     #[must_use]
     pub fn resolve(&self, alias: &str) -> Resolved {
+        Resolver::new(self).resolve(alias)
+    }
+}
+
+/// Resolves many aliases against one [`ConfigSet`]. `Host` blocks whose patterns are all
+/// plain names are indexed by name, so each alias visits only the blocks that can apply
+/// (otherwise resolving every host of a large config is quadratic).
+#[derive(Debug)]
+pub struct Resolver<'a> {
+    set: &'a ConfigSet,
+    by_name: HashMap<String, Vec<usize>>,
+    always_checked: Vec<usize>,
+}
+
+impl<'a> Resolver<'a> {
+    /// Indexes `set`.
+    #[must_use]
+    pub fn new(set: &'a ConfigSet) -> Self {
+        let mut by_name: HashMap<String, Vec<usize>> = HashMap::new();
+        let mut always_checked = Vec::new();
+        for (i, block) in set.blocks.iter().enumerate() {
+            match &block.kind {
+                BlockKind::Host { patterns } if !patterns.iter().any(|p| is_wildcard(p)) => {
+                    for p in patterns {
+                        let list = by_name.entry(p.to_lowercase()).or_default();
+                        if list.last() != Some(&i) {
+                            list.push(i);
+                        }
+                    }
+                }
+                _ => always_checked.push(i),
+            }
+        }
+        Self {
+            set,
+            by_name,
+            always_checked,
+        }
+    }
+
+    /// Blocks that can apply to `alias`, in config order.
+    fn candidates(&self, alias: &str) -> Vec<usize> {
+        let named = self
+            .by_name
+            .get(&alias.to_lowercase())
+            .map_or(&[][..], Vec::as_slice);
+        let mut out = Vec::with_capacity(named.len() + self.always_checked.len());
+        out.extend_from_slice(named);
+        out.extend_from_slice(&self.always_checked);
+        out.sort_unstable();
+        out
+    }
+
+    /// Same as [`ConfigSet::resolve`].
+    #[must_use]
+    pub fn resolve(&self, alias: &str) -> Resolved {
+        let set = self.set;
         let mut e = EffectiveSettings {
             port: 22,
             ..EffectiveSettings::default()
@@ -156,9 +216,10 @@ impl ConfigSet {
         let mut proxy_set = false;
         let mut origins: Vec<(String, LineRef)> = Vec::new();
         let mut match_dependent = false;
-        for block in &self.blocks {
+        for i in self.candidates(alias) {
+            let block = &set.blocks[i];
             let current = hostname.clone().unwrap_or_else(|| alias.to_owned());
-            match self.block_applies(block, alias, &current) {
+            match set.block_applies(block, alias, &current) {
                 Applies::No => continue,
                 Applies::Maybe => {
                     match_dependent = true;
@@ -167,7 +228,7 @@ impl ConfigSet {
                 Applies::Yes => {}
             }
             for &r in &block.lines {
-                let LineKind::Directive(d) = &self.line(r).kind else {
+                let LineKind::Directive(d) = &set.line(r).kind else {
                     continue;
                 };
                 let Some(first) = d.args.first() else {
