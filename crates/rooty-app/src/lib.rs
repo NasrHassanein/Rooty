@@ -3,6 +3,7 @@
 #![deny(missing_docs)]
 
 pub mod actions;
+pub mod app_state;
 pub mod command_palette;
 pub mod focus;
 pub mod i18n;
@@ -11,4 +12,6 @@ pub mod notices;
 pub mod os_session;
 pub mod save_monitor;
 pub mod single_instance;
+pub mod startup;
 pub mod theme;
+pub mod views;

@@ -59,3 +59,14 @@ action-app-settings = Settings
 action-app-quit = Quit Rooty
 action-app-showwelcome = Show welcome panel
 action-app-openlogfolder = Open log folder
+
+## Window and start-up
+
+overview-region = Hosts
+overview-loading = Loading hosts…
+tab-bar-region = Open sessions
+notice-area-region = Notices
+palette-dialog = Commands
+palette-shortcut = Shortcut: { $keys }
+startup-other-session = Rooty is already running in another session of this account.
+startup-not-responding = Rooty is already running but does not respond: { $reason }

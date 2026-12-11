@@ -89,6 +89,8 @@ sys-locale = "=0.3.2"
 icu = "=2.4.0"
 # Local time zone offset for date display (already used by file-rotate).
 jiff = "=1.1.1"
+# Hands events from plain threads to the UI thread (already in GPUI's tree).
+async-channel = "=2.5.0"
 # Errors
 thiserror = "=2.0.21"
 # Testing (R16)

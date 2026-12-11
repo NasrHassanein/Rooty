@@ -15,11 +15,15 @@ name = "rooty"
 path = "src/main.rs"
 
 [dependencies]
+async-channel.workspace = true
 rooty-fsutil.workspace = true
 rooty-settings.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 file-rotate.workspace = true
+gpui.workspace = true
+gpui_platform.workspace = true
+gpui-component.workspace = true
 fluent-bundle.workspace = true
 icu.workspace = true
 interprocess.workspace = true

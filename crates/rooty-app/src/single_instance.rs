@@ -167,15 +167,26 @@ pub enum Startup {
 /// The running instance: holds the lock and receives requests from later launches.
 #[derive(Debug)]
 pub struct Primary {
-    _lock: File,
+    lock: InstanceLock,
     requests: mpsc::Receiver<Request>,
 }
+
+/// Holds the instance lock; dropping it gives up the single-instance role.
+#[derive(Debug)]
+pub struct InstanceLock(#[allow(dead_code)] File);
 
 impl Primary {
     /// The channel of validated requests from later launches.
     #[must_use]
     pub fn requests(&self) -> &mpsc::Receiver<Request> {
         &self.requests
+    }
+
+    /// Splits into the lock (keep it for the life of the app) and the request channel, so
+    /// the channel can move to the thread that waits on it.
+    #[must_use]
+    pub fn into_parts(self) -> (InstanceLock, mpsc::Receiver<Request>) {
+        (self.lock, self.requests)
     }
 }
 
@@ -271,7 +282,7 @@ fn become_primary(setup: &Setup, lock: File) -> std::io::Result<Primary> {
             }
         })?;
     Ok(Primary {
-        _lock: lock,
+        lock: InstanceLock(lock),
         requests: rx,
     })
 }

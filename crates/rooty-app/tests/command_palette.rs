@@ -120,3 +120,13 @@ fn default_shortcuts_follow_the_contract_rules() {
     }
     assert!(find("no::Such").is_none());
 }
+
+#[test]
+fn shortcuts_convert_to_gpui_keystrokes() {
+    use rooty_app::actions::gpui_keystroke;
+    assert_eq!(gpui_keystroke("Cmd+Shift+P"), "cmd-shift-p");
+    assert_eq!(gpui_keystroke("Ctrl+Shift+1"), "ctrl-shift-1");
+    assert_eq!(gpui_keystroke("Ctrl+Tab"), "ctrl-tab");
+    assert_eq!(gpui_keystroke("Cmd+,"), "cmd-,");
+    assert_eq!(gpui_keystroke("Cmd+Option+Shift+M"), "cmd-alt-shift-m");
+}

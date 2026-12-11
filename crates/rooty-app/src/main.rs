@@ -1,3 +1,200 @@
 //! Rooty desktop application binary: GPUI shell, views, and OS integration.
 
-fn main() {}
+use std::process::ExitCode;
+use std::sync::Mutex;
+use std::time::SystemTime;
+
+use gpui::{App, AppContext as _, Bounds, WindowBounds, WindowOptions, px, size};
+use gpui_component::Root;
+use rooty_app::actions::bind_default_keys;
+use rooty_app::app_state::AppState;
+use rooty_app::i18n::I18n;
+use rooty_app::logging::{
+    LevelSwitch, LogLayer, StartLevel, prune_old_logs, rotating_writer, start_level,
+};
+use rooty_app::single_instance::{self, InstanceLock, Setup, Startup};
+use rooty_app::startup::{self, Mode};
+use rooty_app::theme::OsAppearance;
+use rooty_app::views::root::{RootView, is_dark};
+use rooty_settings::paths::in_flatpak;
+use rooty_settings::settings::LogLevel;
+use rooty_settings::{AdminPolicy, InstallKind, Paths};
+use tracing_subscriber::layer::SubscriberExt as _;
+
+/// Keeps the single-instance lock for the life of the process.
+static INSTANCE_LOCK: Mutex<Option<InstanceLock>> = Mutex::new(None);
+
+fn main() -> ExitCode {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let request = match startup::mode(|k| std::env::var_os(k), &args) {
+        // Implemented with saved secrets (T091). Until then, decline: `ssh` falls back to
+        // its own prompt handling as if the prompt was cancelled.
+        Mode::Askpass => return ExitCode::FAILURE,
+        Mode::App(request) => request,
+    };
+    update_guard_hook();
+
+    let i18n = I18n::for_os().or_else(|_| I18n::new(None));
+    let Ok(i18n) = i18n else {
+        return ExitCode::FAILURE;
+    };
+    let Some(paths) = Paths::current() else {
+        eprintln!("rooty: home folder not found");
+        return ExitCode::FAILURE;
+    };
+    let level = init_logging(&paths);
+
+    let setup = Setup {
+        state_dir: paths.state.clone(),
+        runtime_dir: paths.runtime.clone(),
+        os_session: rooty_app::os_session::current(),
+        user: startup::user_name(|k| std::env::var_os(k)),
+    };
+    let requests = match single_instance::start(&setup, &request) {
+        Ok(Startup::Primary(primary)) => {
+            let (lock, requests) = primary.into_parts();
+            if let Ok(mut slot) = INSTANCE_LOCK.lock() {
+                *slot = Some(lock);
+            }
+            Some(requests)
+        }
+        Ok(Startup::Forwarded) => return ExitCode::SUCCESS,
+        Ok(Startup::OtherSession) => {
+            eprintln!("{}", i18n.tr("startup-other-session", &[]));
+            return ExitCode::SUCCESS;
+        }
+        Ok(Startup::NotResponding(reason)) => {
+            eprintln!(
+                "{}",
+                i18n.tr("startup-not-responding", &[("reason", reason.into())])
+            );
+            return ExitCode::FAILURE;
+        }
+        Err(e) => {
+            tracing::warn!(error = %e, "single-instance setup failed; continuing without it");
+            None
+        }
+    };
+
+    run_ui(paths, i18n, level, requests);
+    ExitCode::SUCCESS
+}
+
+/// Hook for the early update guard (T145): runs before anything else that could fail after an
+/// update, so a broken update can be rolled back.
+const fn update_guard_hook() {}
+
+fn init_logging(paths: &Paths) -> LevelSwitch {
+    let level = LevelSwitch::default();
+    if std::fs::create_dir_all(&paths.logs).is_ok() {
+        let _ = prune_old_logs(&paths.logs, SystemTime::now());
+        let layer = LogLayer::new(Box::new(rotating_writer(&paths.logs)), level.clone());
+        let _ = tracing::subscriber::set_global_default(tracing_subscriber::registry().with(layer));
+    }
+    level
+}
+
+fn run_ui(
+    paths: Paths,
+    i18n: I18n,
+    level: LevelSwitch,
+    requests: Option<std::sync::mpsc::Receiver<single_instance::Request>>,
+) {
+    let install = if in_flatpak() {
+        InstallKind::Flatpak
+    } else {
+        InstallKind::Standalone
+    };
+    gpui_platform::application().run(move |cx: &mut App| {
+        gpui_component::init(cx);
+        report_unbound(bind_default_keys(cx));
+        cx.on_keyboard_layout_change(|cx| report_unbound(bind_default_keys(cx)))
+            .detach();
+
+        let os = OsAppearance {
+            dark: is_dark(cx.window_appearance()),
+            ..OsAppearance::default()
+        };
+        let now = SystemTime::now();
+        let state = AppState::load(paths, install, AdminPolicy::current(), i18n, os, now);
+        apply_log_level(&state, &level, now);
+        let title = state.i18n.tr("app-title", &[]);
+
+        let bounds = Bounds::centered(None, size(px(1100.), px(720.)), cx);
+        let window = cx.open_window(
+            WindowOptions {
+                window_bounds: Some(WindowBounds::Windowed(bounds)),
+                titlebar: Some(gpui::TitlebarOptions {
+                    title: Some(title.into()),
+                    ..Default::default()
+                }),
+                ..Default::default()
+            },
+            move |window, cx| {
+                let view = cx.new(|cx| RootView::new(state, os, window, cx));
+                cx.new(|cx| Root::new(view, window, cx))
+            },
+        );
+        cx.spawn(async move |cx| match window.await {
+            Ok(handle) => {
+                if let Some(rx) = requests {
+                    cx.update(|cx| listen_for_launches(handle, rx, cx));
+                }
+            }
+            Err(e) => {
+                tracing::error!(error = %e, "could not open the main window");
+                cx.update(|cx| cx.quit());
+            }
+        })
+        .detach();
+        cx.on_window_closed(|cx, _| {
+            if cx.windows().is_empty() {
+                cx.quit();
+            }
+        })
+        .detach();
+        cx.activate(true);
+    });
+}
+
+fn apply_log_level(state: &AppState, level: &LevelSwitch, now: SystemTime) {
+    let until = rooty_fsutil::time::parse_rfc3339(&state.prefs.debug_until);
+    let debug = state.prefs.log_level == LogLevel::Debug;
+    level.set_debug(matches!(
+        start_level(debug, until, now),
+        StartLevel::Debug { .. }
+    ));
+}
+
+fn report_unbound(ids: Vec<&'static str>) {
+    for id in ids {
+        tracing::error!(action = id, "default shortcut could not be bound");
+    }
+}
+
+/// Brings the window forward when a later launch forwards its request (FR-033). Waits on a
+/// background thread; the request is handled on the UI thread.
+fn listen_for_launches(
+    window: gpui::WindowHandle<Root>,
+    rx: std::sync::mpsc::Receiver<single_instance::Request>,
+    cx: &mut App,
+) {
+    let (tx, forwarded) = async_channel::unbounded();
+    std::thread::spawn(move || {
+        while let Ok(request) = rx.recv() {
+            if tx.send_blocking(request).is_err() {
+                break;
+            }
+        }
+    });
+    cx.spawn(async move |cx| {
+        while let Ok(request) = forwarded.recv().await {
+            tracing::info!(
+                hosts = request.hosts.len(),
+                "launch forwarded by a later start"
+            );
+            let _ = window.update(cx, |_, window, _| window.activate_window());
+        }
+    })
+    .detach();
+}
