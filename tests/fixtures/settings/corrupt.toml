@@ -1,0 +1,6 @@
+# Corrupt settings file (quickstart S6 step 19; FR-035): Rooty must start with defaults,
+# keep this file as settings.toml.corrupt-<timestamp>, and show a notice.
+schema_version = 1
+[ui
+view_mode = "cards"
+theme = = "dark"

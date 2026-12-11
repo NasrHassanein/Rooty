@@ -1,0 +1,119 @@
+[workspace]
+resolver = "3"
+members = [
+    "crates/rooty-fsutil",
+    "crates/rooty-sshconfig",
+    "crates/rooty-inventory",
+    "crates/rooty-ssh",
+    "crates/rooty-metrics",
+    "crates/rooty-settings",
+    "crates/rooty-terminal",
+    "crates/rooty-launcher",
+    "crates/rooty-app",
+    "xtask",
+]
+# Phase 1 spikes are a separate, throwaway workspace.
+exclude = ["spikes"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.90"
+license = "Apache-2.0"
+publish = false
+
+# Every third-party crate is pinned to an exact version (plan.md §Technical Context, T001).
+# Each is justified in specs/001-rooty-ssh-client/research.md. Versions were chosen so that
+# every crate's own minimum Rust version is <= our MSRV (1.90): `notify` 9 and
+# `tray-icon` 0.27+ need newer Rust, so the last compatible releases are pinned instead.
+# Member crates reference these with `workspace = true` and only list what they use.
+[workspace.dependencies]
+# Internal crates
+rooty-fsutil = { path = "crates/rooty-fsutil" }
+rooty-sshconfig = { path = "crates/rooty-sshconfig" }
+rooty-inventory = { path = "crates/rooty-inventory" }
+rooty-ssh = { path = "crates/rooty-ssh" }
+rooty-metrics = { path = "crates/rooty-metrics" }
+rooty-settings = { path = "crates/rooty-settings" }
+rooty-terminal = { path = "crates/rooty-terminal" }
+
+# UI (R5)
+gpui = "=0.3.0"
+gpui-component = "=0.13.0"
+# Terminal (R4)
+alacritty_terminal = "=0.26.0"
+portable-pty = "=0.9.0"
+# Async / processes, GPUI executors, no Tokio (R6)
+async-process = "=2.6.0"
+async-lock = "=3.5.0"
+async-fs = "=2.3.0"
+# Config & files (R3, R10, R11)
+notify = "=8.2.0"
+notify-debouncer-full = "=0.7.0"
+sha2 = "=0.11.3"
+directories = "=6.0.0"
+# Inventory (R9, R17)
+psl = "=2.1.276"
+nucleo-matcher = "=0.3.1"
+# Secrets (R8)
+keyring = "=4.2.0"
+# Settings & formats (R11, R20)
+serde = { version = "=1.0.230", features = ["derive"] }
+toml = "=1.2.3"
+serde_json = "=1.0.157"
+plist = "=1.10.5"
+yaml-rust2 = "=0.13.2"
+# OS integration (R12, R18, R19, R22, R26)
+tray-icon = "=0.26.0"
+interprocess = "=2.4.11"
+url = "=2.5.9"
+zbus = { version = "=6.6.0", default-features = false, features = ["async-io"] }
+objc2 = "=0.6.5"
+windows = "=0.101.0"
+# Diagnostics (R14)
+tracing = "=0.1.44"
+tracing-subscriber = "=0.3.23"
+file-rotate = "=0.9.0"
+sentry = { version = "=0.49.6", default-features = false }
+# Updates (R13)
+minisign-verify = "=0.3.2"
+ureq = "=3.6.0"
+zip = { version = "=9.9.0", default-features = false, features = ["deflate"] }
+# i18n (R15)
+fluent-bundle = "=0.16.0"
+fluent-langneg = "=0.14.2"
+unic-langid = "=0.9.6"
+sys-locale = "=0.3.2"
+icu = "=2.4.0"
+# Errors
+thiserror = "=2.0.21"
+# Testing (R16)
+proptest = "=1.12.0"
+insta = "=1.49.0"
+criterion = "=0.8.2"
+tempfile = "=3.27.0"
+
+# The pinned table above is filled before the crates that use it exist (T001); allow the
+# warning until each crate starts using its dependencies.
+[workspace.lints.cargo]
+unused_workspace_dependencies = "allow"
+
+[workspace.lints.rust]
+unsafe_code = "deny"
+missing_docs = "deny"
+unused_must_use = "deny"
+
+[workspace.lints.clippy]
+all = { level = "deny", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+module_name_repetitions = "allow"
+must_use_candidate = "allow"
+unwrap_used = "deny"
+expect_used = "warn"
+dbg_macro = "deny"
+todo = "deny"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = "debuginfo"

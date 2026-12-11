@@ -1,0 +1,24 @@
+# Rust
+target/
+debug/
+release/
+*.rs.bk
+*.rlib
+*.prof*
+# Test and tool output
+coverage/
+*.profraw
+lcov.info
+tests/fixtures/sshd/config
+tests/fixtures/sshd/keys/
+tests/fixtures/configs/generated/
+# Editors and OS
+.idea/
+.vscode/
+*.swp
+*.tmp
+.DS_Store
+Thumbs.db
+# Environment and secrets
+.env*
+*.log

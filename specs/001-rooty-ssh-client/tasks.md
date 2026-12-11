@@ -26,20 +26,20 @@ description: "Task list for Rooty Desktop SSH Client"
 
 **Purpose**: Workspace, tooling, fixtures, and de-risking spikes (plan.md §Implementation Phasing step 0)
 
-- [ ] T001 Create the cargo workspace with crates `rooty-fsutil`, `rooty-sshconfig`, `rooty-inventory`, `rooty-ssh`, `rooty-metrics`, `rooty-settings`, `rooty-terminal`, `rooty-launcher`, `rooty-app` and the `xtask` package, with dependencies pinned to exact versions per plan.md §Technical Context, in `Cargo.toml`
-- [ ] T002 [P] Pin MSRV 1.90 / edition 2024 in `rust-toolchain.toml`, add `rustfmt.toml`, workspace clippy lints with `-D warnings` in `Cargo.toml`, and `#![deny(missing_docs)]` in every library crate's `src/lib.rs`
-- [ ] T003 [P] Configure `cargo-deny` (deny GPL/AGPL, allow MPL-2.0, advisories, duplicate check) in `deny.toml`
-- [ ] T004 [P] Set up CI on Linux, macOS, Windows running fmt, clippy, `cargo nextest`, `cargo deny`, `cargo llvm-cov` with a changed-code ≥ 80% gate, plus a Linux Flatpak build job, in `.github/workflows/ci.yml`
-- [ ] T005 [P] Create `README.md` (purpose, setup, run, test), `CHANGELOG.md`, and ADR stubs `docs/adr/0001-system-openssh.md`, `0002-terminal-stack.md`, `0003-updater.md`, `0004-single-instance.md`, `0005-relaxed-host-key-policy.md`, `0006-notice-model.md`, `0007-flatpak.md`
-- [ ] T006 [P] Create config fixtures `tests/fixtures/configs/reference.conf` (+ `includes/`), `reference.expected.toml`, `relaxed.conf` (StrictHostKeyChecking no / accept-new / UserKnownHostsFile /dev/null), and `gen.sh` (N hosts up to 6,000)
-- [ ] T007 [P] Create the OpenSSH container fixture (target + jump host, password-only host, unknown-key host; shells use `PS1="ROOTY-PROMPT> "` for SC-003 timing, research R35) in `tests/fixtures/sshd/up.sh`
-- [ ] T008 [P] Create fixtures `tests/fixtures/themes/{valid,invalid}/`, `tests/fixtures/keymaps/{valid,mixed-invalid}.toml`, `tests/fixtures/settings/corrupt.toml`, `tests/fixtures/updates/` (signed, tampered, rotation seq 1, replayed seq 1, reinstall notice, hanging build), and `tests/fixtures/fill-disk.sh`
+- [X] T001 Create the cargo workspace with crates `rooty-fsutil`, `rooty-sshconfig`, `rooty-inventory`, `rooty-ssh`, `rooty-metrics`, `rooty-settings`, `rooty-terminal`, `rooty-launcher`, `rooty-app` and the `xtask` package, with dependencies pinned to exact versions per plan.md §Technical Context, in `Cargo.toml`
+- [X] T002 [P] Pin MSRV 1.90 / edition 2024 in `rust-toolchain.toml`, add `rustfmt.toml`, workspace clippy lints with `-D warnings` in `Cargo.toml`, and `#![deny(missing_docs)]` in every library crate's `src/lib.rs`
+- [X] T003 [P] Configure `cargo-deny` (deny GPL/AGPL, allow MPL-2.0, advisories, duplicate check) in `deny.toml`
+- [X] T004 [P] Set up CI on Linux, macOS, Windows running fmt, clippy, `cargo nextest`, `cargo deny`, `cargo llvm-cov` with a changed-code ≥ 80% gate, plus a Linux Flatpak build job, in `.github/workflows/ci.yml`
+- [X] T005 [P] Create `README.md` (purpose, setup, run, test), `CHANGELOG.md`, and ADR stubs `docs/adr/0001-system-openssh.md`, `0002-terminal-stack.md`, `0003-updater.md`, `0004-single-instance.md`, `0005-relaxed-host-key-policy.md`, `0006-notice-model.md`, `0007-flatpak.md`
+- [X] T006 [P] Create config fixtures `tests/fixtures/configs/reference.conf` (+ `includes/`), `reference.expected.toml`, `relaxed.conf` (StrictHostKeyChecking no / accept-new / UserKnownHostsFile /dev/null), and `gen.sh` (N hosts up to 6,000)
+- [X] T007 [P] Create the OpenSSH container fixture (target + jump host, password-only host, unknown-key host; shells use `PS1="ROOTY-PROMPT> "` for SC-003 timing, research R35) in `tests/fixtures/sshd/up.sh`
+- [X] T008 [P] Create fixtures `tests/fixtures/themes/{valid,invalid}/`, `tests/fixtures/keymaps/{valid,mixed-invalid}.toml`, `tests/fixtures/settings/corrupt.toml`, `tests/fixtures/updates/` (signed, tampered, rotation seq 1, replayed seq 1, reinstall notice, hanging build), and `tests/fixtures/fill-disk.sh`
 - [ ] T009 [P] Spike: GPUI + gpui-component accessibility (roles, table semantics, notice and throttled announcements, 200% scaling) with VoiceOver, Narrator/NVDA, Orca; record in `docs/adr/0008-accessibility-spike.md` (research R5)
 - [ ] T010 [P] Spike: terminal element on alacritty_terminal + portable-pty incl. Windows ConPTY; record in `docs/adr/0002-terminal-stack.md` (research R4)
 - [ ] T011 [P] Spike: `SSH_ASKPASS` on Windows OpenSSH and cross-session single-instance detection per OS; record in `docs/adr/0004-single-instance.md` (research R8, R18)
 - [ ] T012 [P] Spike: tray on GNOME/KDE/Windows/macOS and `rooty://` registration per package incl. AppImage opt-in; record in `docs/adr/0009-tray-and-links.md` (research R12, R26)
 - [ ] T013 [P] Spike: AZERTY/QWERTZ shortcut matching and OS accent/high-contrast reading; record in `docs/adr/0010-keyboard-and-appearance.md` (research R19, R21)
-- [ ] T014 [P] Spike: keep-alive detection of dead sessions after sleep (≤ 15 s) without overriding user keep-alives; record in `docs/adr/0011-session-liveness.md` (research R23)
+- [X] T014 [P] Spike: keep-alive detection of dead sessions after sleep (≤ 15 s) without overriding user keep-alives; record in `docs/adr/0011-session-liveness.md` (research R23)
 - [ ] T015 [P] Spike: Flatpak running host `ssh` via `flatpak-spawn --host` with a PTY, askpass wrapper, finish-args review with Flathub, own-repo fallback; record in `docs/adr/0007-flatpak.md` (research R29)
 - [ ] T016 [P] Spike: update watchdog and rollback with a build that hangs and one that crashes at start (Windows launcher, macOS, AppImage); record in `docs/adr/0003-updater.md` (research R13, R30)
 

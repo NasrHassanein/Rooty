@@ -1,0 +1,18 @@
+[package]
+name = "rooty-launcher"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "Rooty"
+path = "src/main.rs"
+
+[dependencies]
+
+[dev-dependencies]
+
+[lints]
+workspace = true

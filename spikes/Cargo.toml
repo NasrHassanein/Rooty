@@ -1,0 +1,18 @@
+# Phase 1 spikes (T009–T013, T016). Throwaway code, kept out of the product workspace.
+# Each binary prints `SPIKE <name> <key>=<value>` lines that CI collects.
+[package]
+name = "rooty-spikes"
+version = "0.0.0"
+edition = "2024"
+publish = false
+license = "Apache-2.0"
+
+[workspace]
+
+[dependencies]
+gpui-component = "=0.13.0"
+gpui = { package = "gpui-pre", version = "=0.3.16" }
+gpui_platform = { package = "gpui-pre-platform", version = "=0.3.16", features = ["wayland", "x11"] }
+alacritty_terminal = "=0.26.0"
+portable-pty = "=0.9.0"
+interprocess = "=2.4.11"

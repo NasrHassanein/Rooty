@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "version": "9.9.1",
+  "released_at": "2027-01-15T12:00:00Z",
+  "min_supported_from": "0.1.0",
+  "artifacts": {
+    "macos-aarch64": {
+      "url": "artifact.bin",
+      "sha256": "8f305ac126926947f075d265d1a3e916fea193d13ea7daa241dc686556d688ea",
+      "signature": "RUSHEiTfkl2JgA2rSjqYWdqJEXxuPaVwUwSb0f97zMsKMxAc7pmYiI7ny86jYNUJLW9PAhWbVJ6u0xcuMyO1RimoqiS5x2/nSwk="
+    },
+    "macos-x86_64": {
+      "url": "artifact.bin",
+      "sha256": "8f305ac126926947f075d265d1a3e916fea193d13ea7daa241dc686556d688ea",
+      "signature": "RUSHEiTfkl2JgA2rSjqYWdqJEXxuPaVwUwSb0f97zMsKMxAc7pmYiI7ny86jYNUJLW9PAhWbVJ6u0xcuMyO1RimoqiS5x2/nSwk="
+    },
+    "windows-x86_64": {
+      "url": "artifact.bin",
+      "sha256": "8f305ac126926947f075d265d1a3e916fea193d13ea7daa241dc686556d688ea",
+      "signature": "RUSHEiTfkl2JgA2rSjqYWdqJEXxuPaVwUwSb0f97zMsKMxAc7pmYiI7ny86jYNUJLW9PAhWbVJ6u0xcuMyO1RimoqiS5x2/nSwk="
+    },
+    "linux-x86_64": {
+      "url": "artifact.bin",
+      "sha256": "8f305ac126926947f075d265d1a3e916fea193d13ea7daa241dc686556d688ea",
+      "signature": "RUSHEiTfkl2JgA2rSjqYWdqJEXxuPaVwUwSb0f97zMsKMxAc7pmYiI7ny86jYNUJLW9PAhWbVJ6u0xcuMyO1RimoqiS5x2/nSwk="
+    }
+  }
+}

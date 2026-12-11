@@ -1,0 +1,11 @@
+# Disposable OpenSSH server for Rooty integration tests (T007). Never expose it beyond
+# 127.0.0.1: it has a fixed test password and test keys.
+FROM docker.io/library/alpine:3.22
+RUN apk add --no-cache openssh-server procps coreutils \
+ && adduser -D -s /bin/sh rooty \
+ && echo 'rooty:rooty-test' | chpasswd \
+ && echo 'export PS1="ROOTY-PROMPT> "' > /etc/profile.d/rooty-prompt.sh \
+ && ssh-keygen -A
+COPY entrypoint.sh /entrypoint.sh
+EXPOSE 22
+ENTRYPOINT ["/bin/sh", "/entrypoint.sh"]

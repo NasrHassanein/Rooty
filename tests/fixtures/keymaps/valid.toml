@@ -1,0 +1,8 @@
+# Valid keymap (contracts/keyboard-shortcuts.md, FR-010f): every entry must be applied.
+schema_version = 1
+preset = "default"
+
+[bindings]
+"host_switcher::Toggle" = { macos = "Cmd+P", other = "Ctrl+Shift+Space" }
+"tabs::Close" = { other = "Ctrl+Shift+F4" }
+"hosts::ToggleView" = { macos = "Cmd+Shift+L", other = "Ctrl+Shift+Alt+L" }

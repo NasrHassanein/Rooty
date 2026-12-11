@@ -1,0 +1,196 @@
+# Expected result of reading reference.conf (T006; quickstart S1, S3; SC-002).
+# Hosts are listed in config order (included files first, as the Include line comes first).
+# hostname/user/port/proxy_jump were checked against `ssh -G` (OpenSSH 10.2); `user` is the
+# effective value including the `Host *` default.
+#
+# domain_group: list = nested domain path (registrable domain first), "ip" = "IP
+# addresses" group, "nodomain" = "No domain" group (single-label hostname).
+
+[[host]]
+id = "team-a"
+aliases = ["team-a"]
+hostname = "a.team.example.com"
+user = "defaultuser"
+port = 22
+proxy_jump = []
+tags = ["team", "Web"]
+source = "includes/10-team.conf"
+domain_group = ["example.com", "team.example.com"]
+match_dependent = false
+
+[[host]]
+id = "team-b"
+aliases = ["team-b", "team-b.alias"]
+hostname = "10.0.0.5"
+user = "defaultuser"
+port = 22
+proxy_jump = ["bastion", "team-a"]
+tags = []
+source = "includes/10-team.conf"
+domain_group = "ip"
+match_dependent = false
+
+[[host]]
+id = "ops-console"
+aliases = ["ops-console"]
+hostname = "console.ops.example.net"
+user = "defaultuser"
+port = 8022
+proxy_jump = []
+tags = ["ops"]
+source = "includes/20-ops.conf"
+domain_group = ["example.net", "ops.example.net"]
+match_dependent = false
+
+[[host]]
+id = "web1"
+aliases = ["web1", "web1.prod.example.com"]
+hostname = "web1"
+user = "deploy"
+port = 22
+proxy_jump = []
+tags = ["prod", "web"]
+source = "reference.conf"
+domain_group = "nodomain"
+match_dependent = false
+
+[[host]]
+id = "db1"
+aliases = ["db1"]
+hostname = "db1.prod.example.com"
+user = "defaultuser"
+port = 2222
+proxy_jump = []
+tags = ["Prod", "db"]
+source = "reference.conf"
+domain_group = ["example.com", "prod.example.com"]
+match_dependent = false
+
+[[host]]
+id = "api.prod.example.com"
+aliases = ["api.prod.example.com"]
+hostname = "api.prod.example.com"
+user = "ops"
+port = 2022
+proxy_jump = []
+tags = ["prod"]
+source = "reference.conf"
+domain_group = ["example.com", "prod.example.com"]
+match_dependent = false
+
+[[host]]
+id = "bastion"
+aliases = ["bastion"]
+hostname = "bastion.example.com"
+user = "jump"
+port = 22
+proxy_jump = []
+tags = []
+source = "reference.conf"
+domain_group = ["example.com"]
+match_dependent = false
+
+[[host]]
+id = "app1"
+aliases = ["app1"]
+hostname = "app1.staging.example.co.uk"
+user = "defaultuser"
+port = 22
+proxy_jump = ["bastion"]
+tags = []
+source = "reference.conf"
+domain_group = ["example.co.uk", "staging.example.co.uk"]
+match_dependent = false
+
+[[host]]
+id = "router"
+aliases = ["router"]
+hostname = "192.168.1.1"
+user = "admin"
+port = 22
+proxy_jump = []
+tags = []
+source = "reference.conf"
+domain_group = "ip"
+match_dependent = false
+
+[[host]]
+id = "v6box"
+aliases = ["v6box"]
+hostname = "2001:db8::10"
+user = "defaultuser"
+port = 22
+proxy_jump = []
+tags = []
+source = "reference.conf"
+domain_group = "ip"
+match_dependent = false
+
+[[host]]
+id = "nas"
+aliases = ["nas"]
+hostname = "nas"
+user = "defaultuser"
+port = 22
+proxy_jump = []
+tags = []
+source = "reference.conf"
+domain_group = "nodomain"
+match_dependent = false
+
+[[host]]
+id = "mixed-a"
+aliases = ["mixed-a", "mixed-b"]
+hostname = "mixed-a"
+user = "defaultuser"
+port = 2200
+proxy_jump = []
+tags = ["internal"]
+source = "reference.conf"
+domain_group = "nodomain"
+match_dependent = false
+
+[[host]]
+id = "build1"
+aliases = ["build1"]
+hostname = "build1.ci.example.org"
+user = "defaultuser"
+port = 22
+proxy_jump = []
+tags = []
+source = "reference.conf"
+domain_group = ["example.org", "ci.example.org"]
+match_dependent = true
+
+# Note: block `Host mixed-a mixed-b *.internal` yields ONE host with two aliases (data-model
+# Host rules); its tags apply to mixed-a and mixed-b only, never to *.internal hosts.
+
+[[problem]]
+file = "reference.conf"
+line = 6
+severity = "Warning"
+what = "Include matched no file: includes/missing.conf"
+
+[[problem]]
+file = "reference.conf"
+line = 57
+severity = "Warning"
+what = "Duplicate alias web1: first definition (line 8) wins"
+
+[tag_groups]
+# key = [host ids], from normalized tags (case-insensitive, first-seen casing displayed)
+prod = ["web1", "db1", "api.prod.example.com"]
+web = ["team-a", "web1"]
+db = ["db1"]
+team = ["team-a"]
+ops = ["ops-console"]
+internal = ["mixed-a"]
+untagged = ["team-b", "bastion", "app1", "router", "v6box", "nas", "build1"]
+
+[tag_labels]
+prod = "prod"
+web = "Web"
+db = "db"
+team = "team"
+ops = "ops"
+internal = "internal"

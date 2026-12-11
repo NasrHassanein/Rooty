@@ -1,0 +1,14 @@
+# Mixed keymap for import tests (quickstart S6 step 18): valid entries are applied, the
+# others are skipped and listed with the reason in the trailing comment.
+schema_version = 1
+preset = "gnome-terminal"
+
+[bindings]
+"tabs::Close" = { other = "Ctrl+Shift+F4" }                       # valid
+"hosts::Search" = { macos = "Cmd+Shift+F", other = "Ctrl+Shift+Alt+F" }  # valid
+"hosts::DoesNotExist" = { other = "Ctrl+Shift+J" }                 # skipped: unknown action
+"hosts::ToggleView" = { other = "Ctrl+L" }                         # skipped: no Shift on Windows/Linux
+"app::Settings" = { macos = "Cmd+H" }                              # skipped: overrides macOS system shortcut
+"tabs::Reconnect" = { other = "Ctrl+Shift+Banana" }                # skipped: key does not parse
+"workspace::CycleFocus" = { macos = "", other = "" }               # skipped: must remain bound
+"tabs::Next" = { other = "Ctrl+Shift+F4" }                         # applied with a duplicate warning (tabs::Close)
