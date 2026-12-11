@@ -2,7 +2,6 @@
 #![allow(clippy::unwrap_used)]
 
 use std::path::Path;
-use std::time::{Duration, UNIX_EPOCH};
 
 use fluent_bundle::FluentValue;
 use rooty_app::i18n::I18n;
@@ -67,7 +66,7 @@ fn invalid_locale_falls_back_to_en_us() {
 
 #[test]
 fn dates_follow_the_locale_and_offset() {
-    let time = UNIX_EPOCH + Duration::from_secs(1_796_984_100); // 2026-12-11 10:15:00 UTC
+    let time = rooty_fsutil::time::parse_rfc3339("2026-12-11T10:15:00Z").unwrap();
     let us = I18n::new(Some("en-US")).unwrap().date_time(time, 0);
     let de = I18n::new(Some("de-DE")).unwrap().date_time(time, 3600);
     assert!(
@@ -80,8 +79,8 @@ fn dates_follow_the_locale_and_offset() {
 #[test]
 fn os_locale_works() {
     let t = I18n::for_os().unwrap();
-    assert!(!t.integer(1000).is_empty());
-    assert!(!t.local_date_time(std::time::SystemTime::now()).is_empty());
+    assert_ne!(t.integer(1000), "");
+    assert_ne!(t.local_date_time(std::time::SystemTime::now()), "");
 }
 
 /// Calls that put text on screen; their first argument must not be a string literal with
