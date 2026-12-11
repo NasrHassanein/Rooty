@@ -12,6 +12,7 @@ pub mod logging;
 pub mod notices;
 pub mod os_appearance;
 pub mod os_session;
+pub mod overview;
 pub mod save_monitor;
 pub mod single_instance;
 pub mod startup;

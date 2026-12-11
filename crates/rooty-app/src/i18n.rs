@@ -139,6 +139,23 @@ impl I18n {
         text.replace(['\u{2068}', '\u{2069}'], "")
     }
 
+    /// Like [`Self::tr`] with text arguments; arguments that are whole numbers are passed
+    /// as Fluent numbers so plural rules apply.
+    #[must_use]
+    pub fn tr_text(&self, id: &str, args: &[(&str, String)]) -> String {
+        let args: Vec<(&str, FluentValue<'_>)> = args
+            .iter()
+            .map(|(k, v)| {
+                (
+                    *k,
+                    v.parse::<i64>()
+                        .map_or_else(|_| FluentValue::from(v.as_str()), FluentValue::from),
+                )
+            })
+            .collect();
+        self.tr(id, &args)
+    }
+
     /// An integer with the locale's grouping, for example `12,345`.
     #[must_use]
     pub fn integer(&self, n: i64) -> String {

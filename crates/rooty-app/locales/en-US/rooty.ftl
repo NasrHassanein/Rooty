@@ -70,3 +70,88 @@ palette-dialog = Commands
 palette-shortcut = Shortcut: { $keys }
 startup-other-session = Rooty is already running in another session of this account.
 startup-not-responding = Rooty is already running but does not respond: { $reason }
+
+## Config problems (FR-006): shown with file and line in the problems panel.
+problems-title = { $count ->
+    [one] 1 problem in the SSH config
+   *[other] { $count } problems in the SSH config
+}
+problems-show = Show problems
+problems-hide = Hide problems
+problem-location = { $file }:{ $line }
+problem-location-file = { $file }
+problem-tag-too-long = Tag “{ $tag }” is longer than 64 characters and was ignored.
+problem-unterminated-quote = The value of { $keyword } has a quote that is never closed; the line is ignored.
+problem-unparseable = This line cannot be read and is ignored.
+problem-unknown-keyword = Unknown keyword “{ $keyword }”; the line is ignored.
+problem-missing-argument = { $keyword } needs a value.
+problem-bad-value = “{ $value }” is not a valid value for { $keyword }.
+problem-include-missing = No file matches Include “{ $file }”.
+problem-include-cycle = Include of { $file } would include itself again; it is skipped.
+problem-include-depth = Includes are nested more than 16 deep; { $file } is skipped.
+problem-include-unreadable = { $file } cannot be read.
+problem-tag-outside-host = Tag line outside a Host block is ignored.
+problem-duplicate-alias = Host “{ $alias }” is already defined on line { $first_line }; this definition is not used.
+problem-duplicate-alias-elsewhere = Host “{ $alias }” is already defined in { $first_file } on line { $first_line }; this definition is not used.
+problem-config-unreadable = The SSH config cannot be read: { $reason }
+
+## Host overview (FR-004, FR-008, FR-009, FR-037).
+overview-search = Search hosts
+overview-search-placeholder = Search by alias, host name, user or tag
+overview-view-cards = Cards
+overview-view-list = List
+overview-sort = Sort
+overview-sort-alias = By alias
+overview-sort-hostname = By host name
+overview-sort-health = By health
+overview-columns = Columns
+overview-large-config = Large config — Rooty may be slow
+overview-count = { $shown ->
+    [one] 1 host
+   *[other] { $shown } hosts
+}
+overview-count-filtered = { $shown } of { $total } hosts
+empty-no-config-title = No SSH config found
+empty-no-config = Rooty looked for { $path }. Add hosts to that file, or choose another file in Settings.
+empty-no-hosts-title = No hosts yet
+empty-no-hosts = { $path } has no Host entries with a concrete name. Add a “Host name” block to see it here.
+empty-no-matches = No hosts match “{ $query }”.
+empty-choose-file = Choose config file…
+
+## Hosts (FR-004, FR-016c).
+host-target = { $user }@{ $host }:{ $port }
+host-via = via { $jump }
+host-via-command = via ProxyCommand
+host-also = also { $aliases }
+host-key-off = Host key checking off
+host-key-accept-new = New keys accepted automatically
+host-match-note = Some settings depend on Match conditions
+host-tags = Tags: { $tags }
+
+## List view columns (FR-008a).
+column-status = Status
+column-alias = Alias
+column-hostname = Host name
+column-user = User
+column-port = Port
+column-tags = Tags
+column-cpu = CPU
+column-memory = Memory
+column-disk = Disk
+column-load = Load
+column-uptime = Uptime
+column-updated = Updated
+hosts-table = Hosts
+layouts = Layouts
+layout-save-as = Save layout as…
+layout-save-as-title = Save column layout
+layout-name = Layout name
+layout-save = Save
+layout-delete = Delete layout “{ $name }”
+layout-alias-required = The alias column cannot be hidden.
+layout-bad-name = Layout names are 1 to 40 characters.
+layout-name-taken = A layout with that name exists.
+layout-default-fixed = The Default layout cannot be deleted or renamed.
+layout-not-found = That layout no longer exists.
+
+dialog-cancel = Cancel

@@ -2,6 +2,9 @@
 //! actions; logic that can be tested without a window lives outside this module.
 
 pub mod command_palette;
+pub mod host_card;
+pub mod host_list;
 pub mod notice_area;
+pub mod overview;
 pub mod root;
 pub mod theme;

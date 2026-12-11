@@ -1,7 +1,8 @@
 //! The main window: notice area, host overview, tab bar, terminal, and the command palette
 //! overlay. Handles the workspace-wide actions (focus cycling, palette, quit).
 
-use std::time::SystemTime;
+use std::path::PathBuf;
+use std::time::{Instant, SystemTime};
 
 use gpui::{
     AppContext as _, Context, Entity, FocusHandle, InteractiveElement as _, IntoElement,
@@ -13,11 +14,13 @@ use gpui_component::ActiveTheme as _;
 use crate::actions::{ACTIONS, gpui_actions as act};
 use crate::app_state::AppState;
 use crate::command_palette::Entry;
+use crate::config_watch::{self, ConfigWatcher};
 use crate::focus::{self, Area, Available};
 use crate::notices::NoticeKind;
 use crate::os_appearance::OsExtras;
 use crate::theme::OsAppearance;
 use crate::views::command_palette::{PaletteEvent, PaletteView};
+use crate::views::overview::{OverviewEvent, OverviewSetup, OverviewView};
 use crate::views::{notice_area, theme};
 
 /// Focus handles of the main areas.
@@ -34,7 +37,12 @@ pub struct RootView {
     os: OsAppearance,
     focus: AreaFocus,
     palette: Option<(Entity<PaletteView>, Subscription)>,
-    _appearance: Subscription,
+    overview: Entity<OverviewView>,
+    home: PathBuf,
+    watcher: Option<ConfigWatcher>,
+    config_changed: async_channel::Sender<()>,
+    load_generation: u64,
+    _subscriptions: Vec<Subscription>,
 }
 
 /// Whether the OS reports a dark appearance.
@@ -68,14 +76,155 @@ impl RootView {
             };
             this.set_os_appearance(os, cx);
         });
+        let home = state
+            .paths
+            .ssh
+            .parent()
+            .map_or_else(|| state.paths.ssh.clone(), PathBuf::from);
+        let setup = OverviewSetup {
+            saved: state.prefs.view.clone(),
+            config_path: config_watch::config_path(&state.prefs.ssh_config_path, &home),
+            home: home.clone(),
+            os_user: crate::startup::user_name(|k| std::env::var_os(k)),
+            i18n: std::rc::Rc::clone(&state.i18n),
+            focus: focus.overview.clone(),
+        };
+        let overview = cx.new(|cx| OverviewView::new(setup, window, cx));
+        let overview_events = cx.subscribe_in(&overview, window, Self::on_overview_event);
+        let (config_changed, changes) = async_channel::unbounded::<()>();
+        cx.spawn(async move |this, cx| {
+            while changes.recv().await.is_ok() {
+                // Several events may queue up during one save; one reload covers them.
+                while changes.try_recv().is_ok() {}
+                if this.update(cx, Self::reload).is_err() {
+                    break;
+                }
+            }
+        })
+        .detach();
         window.focus(&focus.overview, cx);
-        Self {
+        let mut me = Self {
             state,
             os,
             focus,
             palette: None,
-            _appearance: appearance,
+            overview,
+            home,
+            watcher: None,
+            config_changed,
+            load_generation: 0,
+            _subscriptions: vec![appearance, overview_events],
+        };
+        me.reload(cx);
+        me
+    }
+
+    /// Reads the SSH config again in the background and shows it (FR-005).
+    pub fn reload(&mut self, cx: &mut Context<Self>) {
+        self.load_generation += 1;
+        let generation = self.load_generation;
+        let path = self.overview.read(cx).model().config_path().to_owned();
+        let home = self.home.clone();
+        cx.spawn(async move |this, cx| {
+            let loaded = cx
+                .background_spawn(async move { config_watch::load(&path, &home) })
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                if generation != this.load_generation {
+                    return; // a newer reload is running
+                }
+                this.watch(&loaded.set);
+                tracing::info!(
+                    hosts = loaded.inventory.hosts.len(),
+                    problems = loaded.inventory.problems.len(),
+                    "SSH config read"
+                );
+                this.overview.update(cx, |o, cx| o.set_loaded(loaded, cx));
+            });
+        })
+        .detach();
+    }
+
+    fn watch(&mut self, set: &rooty_sshconfig::ConfigSet) {
+        if let Some(w) = &mut self.watcher {
+            w.rewatch(set);
+            return;
         }
+        let tx = self.config_changed.clone();
+        match ConfigWatcher::start(set, move || {
+            let _ = tx.try_send(());
+        }) {
+            Ok(w) => self.watcher = Some(w),
+            Err(e) => {
+                tracing::warn!(error = %e, "cannot watch the SSH config; changes need a restart");
+            }
+        }
+    }
+
+    fn on_overview_event(
+        &mut self,
+        _: &Entity<OverviewView>,
+        event: &OverviewEvent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        match event {
+            OverviewEvent::Save(view) => {
+                let state = &mut self.state;
+                rooty_settings::view_state::update_view(
+                    &mut state.settings,
+                    &mut state.prefs,
+                    |v| *v = view.clone(),
+                );
+                self.save_settings();
+                cx.notify();
+            }
+            OverviewEvent::ChooseConfig => self.choose_config(window, cx),
+            OverviewEvent::OpenDetails(id) => tracing::debug!(host = %id, "details requested"),
+        }
+    }
+
+    /// Saves dirty settings now and raises or clears the "could not save" notice.
+    fn save_settings(&mut self) {
+        let state = &mut self.state;
+        state.save_monitor.on_change(
+            &mut [&mut state.settings],
+            &mut state.notices,
+            Instant::now(),
+            SystemTime::now(),
+        );
+    }
+
+    fn choose_config(&mut self, _: &mut Window, cx: &mut Context<Self>) {
+        let prompt = Some(SharedString::from(
+            self.state.i18n.tr("empty-choose-file", &[]),
+        ));
+        let picked = cx.prompt_for_paths(gpui::PathPromptOptions {
+            files: true,
+            directories: false,
+            multiple: false,
+            prompt,
+        });
+        cx.spawn(async move |this, cx| {
+            let Ok(Ok(Some(paths))) = picked.await else {
+                return;
+            };
+            let Some(path) = paths.into_iter().next() else {
+                return;
+            };
+            let _ = this.update(cx, |this, cx| {
+                let state = &mut this.state;
+                state.prefs.ssh_config_path = path.display().to_string();
+                let table = state.prefs.to_table();
+                state.settings.update(|t| *t = table);
+                this.save_settings();
+                this.watcher = None;
+                this.overview
+                    .update(cx, |o, cx| o.set_config_path(path, cx));
+                this.reload(cx);
+            });
+        })
+        .detach();
     }
 
     /// The OS appearance changed (dark mode, accent or high contrast): re-theme now.
@@ -222,14 +371,7 @@ impl Render for RootView {
             window,
             cx,
         );
-        let overview = div()
-            .id("overview")
-            .track_focus(&self.focus.overview)
-            .role(Role::Region)
-            .aria_label(SharedString::from(i18n.tr("overview-region", &[])))
-            .flex_1()
-            .p_4()
-            .child(SharedString::from(i18n.tr("overview-loading", &[])));
+        let overview = self.overview.clone();
         let tab_bar = div()
             .id("tab-bar")
             .track_focus(&self.focus.tab_bar)

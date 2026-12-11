@@ -88,7 +88,12 @@ impl Inventory {
             for p in patterns.iter().filter(|p| !is_wildcard(p)) {
                 let key = p.to_lowercase();
                 if let Some((first_path, first_line)) = seen.get(&key) {
-                    let mut pr = ParseProblem::warning(&path, line, "problem-duplicate-alias")
+                    let id = if *first_path == path {
+                        "problem-duplicate-alias"
+                    } else {
+                        "problem-duplicate-alias-elsewhere"
+                    };
+                    let mut pr = ParseProblem::warning(&path, line, id)
                         .arg("alias", p.clone())
                         .arg("first_line", first_line.to_string());
                     if *first_path != path {

@@ -1,6 +1,7 @@
 //! Everything the running app holds outside the UI: folders, settings, notices, theme.
 //! Kept free of GPUI so it can be tested directly; the root view owns one `AppState`.
 
+use std::rc::Rc;
 use std::time::SystemTime;
 
 use rooty_settings::settings::{AppSettings, SCHEMA_VERSION};
@@ -30,7 +31,7 @@ pub struct AppState {
     /// Retries failed saves.
     pub save_monitor: SaveMonitor,
     /// Messages and number/date formatting.
-    pub i18n: I18n,
+    pub i18n: Rc<I18n>,
     /// Colors in effect.
     pub theme: ThemeController,
     /// Whether and how updates are checked.
@@ -87,7 +88,7 @@ impl AppState {
             prefs,
             notices,
             save_monitor: SaveMonitor::default(),
-            i18n,
+            i18n: Rc::new(i18n),
             theme,
             updates,
         }

@@ -2,7 +2,6 @@
 //! fixed; warnings and information can be dismissed. New or changed notices are announced
 //! through a live region (assertive for errors, polite otherwise).
 
-use fluent_bundle::FluentValue;
 use gpui::{
     AnyElement, Context, FocusHandle, InteractiveElement as _, IntoElement as _,
     ParentElement as _, Role, SharedString, Styled as _, Window, div, prelude::*,
@@ -16,18 +15,7 @@ use crate::notices::{Notice, NoticeKind, NoticeRegistry, Severity};
 /// so plural forms are chosen correctly.
 #[must_use]
 pub fn notice_text(i18n: &I18n, notice: &Notice) -> String {
-    let args: Vec<(&str, FluentValue<'_>)> = notice
-        .content
-        .args
-        .iter()
-        .map(|(k, v)| {
-            let value = v
-                .parse::<i64>()
-                .map_or_else(|_| FluentValue::from(v.as_str()), FluentValue::from);
-            (*k, value)
-        })
-        .collect();
-    i18n.tr(notice.content.message, &args)
+    i18n.tr_text(notice.content.message, &notice.content.args)
 }
 
 fn severity_id(s: Severity) -> &'static str {
