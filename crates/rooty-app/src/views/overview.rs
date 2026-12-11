@@ -140,6 +140,12 @@ impl OverviewView {
         &self.model
     }
 
+    /// The OS user shown when a host sets no `User`.
+    #[must_use]
+    pub fn os_user(&self) -> &str {
+        &self.os_user
+    }
+
     /// A freshly read config.
     pub fn set_loaded(&mut self, loaded: Loaded, cx: &mut Context<Self>) {
         self.model.set_loaded(loaded);

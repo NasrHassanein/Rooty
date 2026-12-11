@@ -7,7 +7,7 @@ use std::path::Path;
 use std::sync::mpsc::{Receiver, RecvTimeoutError, channel};
 use std::time::Duration;
 
-use rooty_app::config_watch::{ConfigWatcher, Targets, config_path, load};
+use rooty_app::config_watch::{ConfigWatcher, Targets, comparable, config_path, load};
 
 const LIMIT: Duration = Duration::from_secs(5);
 
@@ -152,5 +152,8 @@ fn relevance_rules() {
     assert!(t.is_relevant(&ssh.join("d").join("new")));
     assert!(t.is_relevant(&ssh), "the folder itself replaced");
     assert!(!t.is_relevant(&ssh.join("known_hosts")));
-    assert!(t.folders().contains(&ssh));
+    assert!(
+        t.folders().contains(&comparable(&ssh)),
+        "folders are compared in canonical form"
+    );
 }

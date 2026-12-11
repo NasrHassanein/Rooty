@@ -181,3 +181,8 @@ ssh-g-not-started = Could not run ssh: { $reason }
 ssh-g-timed-out = ssh -G did not finish within { $seconds } seconds and was stopped.
 ssh-g-failed = ssh -G failed: { $message }
 ssh-g-failed-code = ssh -G failed with exit code { $code }.
+
+## Quick host switcher (FR-010a).
+switcher-dialog = Go to host
+switcher-placeholder = Type part of a host name
+switcher-no-results = No matching hosts

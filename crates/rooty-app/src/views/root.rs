@@ -20,6 +20,7 @@ use crate::notices::NoticeKind;
 use crate::os_appearance::OsExtras;
 use crate::theme::OsAppearance;
 use crate::views::command_palette::{PaletteEvent, PaletteView};
+use crate::views::host_switcher::{HostSwitcherView, SwitcherEvent};
 use crate::views::overview::{OverviewEvent, OverviewSetup, OverviewView};
 use crate::views::{notice_area, theme};
 
@@ -37,6 +38,7 @@ pub struct RootView {
     os: OsAppearance,
     focus: AreaFocus,
     palette: Option<(Entity<PaletteView>, Subscription)>,
+    switcher: Option<(Entity<HostSwitcherView>, Subscription)>,
     overview: Entity<OverviewView>,
     home: PathBuf,
     watcher: Option<ConfigWatcher>,
@@ -108,6 +110,7 @@ impl RootView {
             os,
             focus,
             palette: None,
+            switcher: None,
             overview,
             home,
             watcher: None,
@@ -180,8 +183,31 @@ impl RootView {
                 cx.notify();
             }
             OverviewEvent::ChooseConfig => self.choose_config(window, cx),
-            OverviewEvent::OpenDetails(id) => tracing::debug!(host = %id, "details requested"),
+            OverviewEvent::OpenDetails(id) => self.open_details(id, window, cx),
         }
+    }
+
+    fn open_details(&self, id: &str, window: &mut Window, cx: &mut Context<Self>) {
+        let overview = self.overview.read(cx);
+        let Some(host) = overview
+            .model()
+            .inventory()
+            .and_then(|i| i.get(id))
+            .cloned()
+        else {
+            return;
+        };
+        let config_path = overview.model().config_path().to_owned();
+        let os_user = overview.os_user().to_owned();
+        crate::views::host_details::open(
+            host,
+            &config_path,
+            &self.home,
+            &os_user,
+            &self.state.i18n,
+            window,
+            cx,
+        );
     }
 
     /// Saves dirty settings now and raises or clears the "could not save" notice.
@@ -302,6 +328,7 @@ impl RootView {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        self.switcher = None;
         if self.palette.take().is_some() {
             self.focus_area(Area::Overview, window, cx);
             cx.notify();
@@ -324,6 +351,53 @@ impl RootView {
         cx.notify();
     }
 
+    fn toggle_switcher(
+        &mut self,
+        _: &act::host_switcher::Toggle,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.palette = None;
+        if self.switcher.take().is_some() {
+            self.focus_area(Area::Overview, window, cx);
+            cx.notify();
+            return;
+        }
+        let overview = self.overview.read(cx);
+        let hosts = overview
+            .model()
+            .inventory()
+            .map_or_else(Vec::new, |i| i.hosts.clone());
+        let os_user = overview.os_user().to_owned();
+        let i18n = std::rc::Rc::clone(&self.state.i18n);
+        // Connection history (recency) arrives with User Story 2.
+        let view = cx.new(|cx| {
+            HostSwitcherView::new(
+                &hosts,
+                std::collections::HashMap::new(),
+                &os_user,
+                i18n,
+                window,
+                cx,
+            )
+        });
+        let sub = cx.subscribe_in(
+            &view,
+            window,
+            |this: &mut Self, _, event: &SwitcherEvent, window, cx| {
+                this.switcher = None;
+                this.focus_area(Area::Overview, window, cx);
+                if let SwitcherEvent::Connect(id) = event {
+                    // Until sessions exist (User Story 2) Enter shows the host's details.
+                    this.open_details(id, window, cx);
+                }
+                cx.notify();
+            },
+        );
+        self.switcher = Some((view, sub));
+        cx.notify();
+    }
+
     fn palette_entries(&self) -> Vec<Entry> {
         let macos = cfg!(target_os = "macos");
         ACTIONS
@@ -333,7 +407,13 @@ impl RootView {
                 action: a.id,
                 title: self.state.i18n.tr(&a.title_id(), &[]),
                 shortcut: a.shortcut(macos).map(str::to_owned),
-                available: matches!(a.id, "hosts::Focus" | "workspace::CycleFocus" | "app::Quit"),
+                available: matches!(
+                    a.id,
+                    "hosts::Focus"
+                        | "workspace::CycleFocus"
+                        | "app::Quit"
+                        | "host_switcher::Toggle"
+                ),
             })
             .collect()
     }
@@ -384,6 +464,7 @@ impl Render for RootView {
             .on_action(cx.listener(Self::cycle_focus))
             .on_action(cx.listener(Self::focus_hosts))
             .on_action(cx.listener(Self::toggle_palette))
+            .on_action(cx.listener(Self::toggle_switcher))
             .on_action(|_: &act::app::Quit, _, cx| cx.quit())
             .size_full()
             .relative()
@@ -395,6 +476,18 @@ impl Render for RootView {
             .child(overview)
             .child(tab_bar)
             .child(terminal);
+        if let Some((switcher, _)) = &self.switcher {
+            root = root.child(
+                div()
+                    .absolute()
+                    .top_8()
+                    .left_0()
+                    .right_0()
+                    .flex()
+                    .justify_center()
+                    .child(switcher.clone()),
+            );
+        }
         if let Some((palette, _)) = &self.palette {
             root = root.child(
                 div()

@@ -4,7 +4,6 @@
 
 use std::fs;
 use std::path::Path;
-use std::time::Duration;
 
 use rooty_app::config_watch::load;
 use rooty_app::host_details::{
@@ -160,7 +159,7 @@ fn real_ssh_g_result_and_error() {
 fn ssh_g_is_stopped_after_the_time_limit() {
     let slow = SshCommand::new(Sandbox::None).program("sleep").arg("5");
     assert_eq!(
-        run_ssh_g(&slow, Duration::from_millis(200)),
+        run_ssh_g(&slow, std::time::Duration::from_millis(200)),
         SshG::Failed(SshGError::TimedOut)
     );
 }
