@@ -6,3 +6,4 @@
 pub mod command;
 pub mod discover;
 pub mod host_keys;
+pub mod keyring;

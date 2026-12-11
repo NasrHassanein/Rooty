@@ -9,8 +9,8 @@ use std::path::PathBuf;
 
 use rooty_ssh::command::{Sandbox, SshCommand};
 use rooty_ssh::host_keys::{
-    ChangedKey, Diagnosis, KeyState, diagnose, known_hosts_name, old_fingerprint_args,
-    parse_changed, parse_fingerprints, removal_command,
+    Diagnosis, KeyState, diagnose, old_fingerprint_args, parse_changed, parse_fingerprints,
+    removal_command,
 };
 
 const CHANGED: &str = "\
@@ -90,6 +90,7 @@ fn the_changed_key_report_is_parsed() {
 #[cfg(unix)]
 #[test]
 fn removal_command_is_built_when_ssh_printed_none() {
+    use rooty_ssh::host_keys::{ChangedKey, known_hosts_name};
     let c = ChangedKey {
         offending: Some((PathBuf::from("/h/known hosts"), 2)),
         ..ChangedKey::default()
