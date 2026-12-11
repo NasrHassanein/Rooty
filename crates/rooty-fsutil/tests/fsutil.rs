@@ -2,13 +2,12 @@
 #![allow(clippy::unwrap_used)] // test helpers, not only #[test] functions
 
 use std::fs;
-use std::path::Path;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use rooty_fsutil::backup::utc_stamp;
 use rooty_fsutil::{
-    BACKUP_DIR_NAME, BackupStore, FsError, KEEP_PER_FILE, hash_bytes, hash_file,
-    resolve_link_chain, write_atomic, write_with_backup,
+    BACKUP_DIR_NAME, BackupStore, FsError, KEEP_PER_FILE, hash_bytes, hash_file, write_atomic,
+    write_with_backup,
 };
 
 fn at(secs: u64) -> SystemTime {
@@ -154,6 +153,9 @@ fn read_only_file_is_refused() {
 #[cfg(unix)]
 mod unix {
     use std::os::unix::fs::{PermissionsExt, symlink};
+    use std::path::Path;
+
+    use rooty_fsutil::resolve_link_chain;
 
     use super::*;
 

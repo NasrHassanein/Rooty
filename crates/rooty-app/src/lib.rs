@@ -1,0 +1,6 @@
+//! Rooty's application layer: app-wide state and logic that the GPUI views render. Kept in a
+//! library so it can be tested without a window.
+#![deny(missing_docs)]
+
+pub mod notices;
+pub mod save_monitor;
