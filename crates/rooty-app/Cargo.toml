@@ -24,6 +24,7 @@ fluent-bundle.workspace = true
 icu.workspace = true
 interprocess.workspace = true
 jiff.workspace = true
+nucleo-matcher.workspace = true
 sys-locale.workspace = true
 thiserror.workspace = true
 unic-langid.workspace = true

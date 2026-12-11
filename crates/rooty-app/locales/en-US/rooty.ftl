@@ -34,3 +34,28 @@ notice-show-details = Show details
 palette-placeholder = Type a command
 palette-no-results = No matching commands
 palette-unavailable = Not available here
+
+## Action titles (command palette, menus, Keyboard Shortcuts settings)
+
+action-host-switcher-toggle = Go to host…
+action-command-palette-toggle = Show all commands
+action-hosts-focus = Focus host overview
+action-workspace-cyclefocus = Move focus to next area
+action-metrics-announcesummary = Read host status summary
+action-hosts-search = Search hosts
+action-hosts-toggleview = Switch between cards and list
+action-hosts-cyclegrouping = Change grouping
+action-hosts-edittags = Edit tags of focused host
+action-hosts-togglemetrics = Turn metrics on or off for focused host
+action-metrics-togglepause = Pause or resume all metrics
+action-tabs-next = Next tab
+action-tabs-prev = Previous tab
+action-tabs-close = Close tab
+action-tabs-reconnect = Reconnect
+action-terminal-copy = Copy
+action-terminal-paste = Paste
+action-terminal-reviewmode = Review terminal text line by line
+action-app-settings = Settings
+action-app-quit = Quit Rooty
+action-app-showwelcome = Show welcome panel
+action-app-openlogfolder = Open log folder

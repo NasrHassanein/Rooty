@@ -2,6 +2,8 @@
 //! library so it can be tested without a window.
 #![deny(missing_docs)]
 
+pub mod actions;
+pub mod command_palette;
 pub mod focus;
 pub mod i18n;
 pub mod logging;

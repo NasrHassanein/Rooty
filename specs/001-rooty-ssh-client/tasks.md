@@ -66,7 +66,7 @@ description: "Task list for Rooty Desktop SSH Client"
 - [X] T025 [P] Tests for the notice registry: 10 kinds, severity order then newest, dismissal lasting until quit, re-announce only on content change, "Could not save a Rooty file" raised on save failure, retried every 5 min and cleared after success, in `crates/rooty-app/tests/notices.rs` (FR-034, FR-035)
 - [X] T026 [P] View-model tests for focus cycling (notice area when non-empty → overview → tab bar → terminal) and `hosts::Focus` working from inside a terminal in `crates/rooty-app/tests/focus.rs` (FR-010a)
 - [X] T027 [P] Tests for light/dark/system mode, accent palette contrast ratios (4.5:1 text, 3:1 large text and UI elements), high-contrast precedence, re-theme within 1 s of an OS appearance change (fake appearance source; tokens in effect before the next frame), and status colors unaffected by accent in `crates/rooty-app/tests/theme.rs` (FR-010b, FR-010e)
-- [ ] T028 [P] View-model tests for the command palette (lists registered actions with their current shortcuts, fuzzy filter, runs the chosen action, unavailable actions shown disabled) in `crates/rooty-app/tests/command_palette.rs`
+- [X] T028 [P] View-model tests for the command palette (lists registered actions with their current shortcuts, fuzzy filter, runs the chosen action, unavailable actions shown disabled) in `crates/rooty-app/tests/command_palette.rs`
 
 ### Implementation
 
