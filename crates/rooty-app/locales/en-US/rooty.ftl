@@ -186,3 +186,16 @@ ssh-g-failed-code = ssh -G failed with exit code { $code }.
 switcher-dialog = Go to host
 switcher-placeholder = Type part of a host name
 switcher-no-results = No matching hosts
+
+## Welcome panel (FR-031, FR-032, FR-033a).
+welcome-title = Welcome to Rooty
+welcome-config-found = Showing the hosts from { $path }.
+welcome-config-missing = No SSH config was found at { $path }. Create it, or choose another file from the overview.
+welcome-crash-reports = Send anonymous crash reports
+welcome-crash-reports-detail = Only the app version, the operating system and the crash's stack trace are sent, with host names, user names and paths removed. You can change this in Settings.
+welcome-link-handler = Open rooty:// links with Rooty
+welcome-tips = Tips
+welcome-tip-switcher = Press { $switcher } to jump to any host by typing part of its name.
+welcome-tip-focus = Press { $focus } to move between the host list, tabs and terminal.
+welcome-tip-tray = Rooty can keep running in the tray when you close its window: see Settings, Window.
+welcome-close = Get started

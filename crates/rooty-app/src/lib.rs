@@ -21,3 +21,4 @@ pub mod single_instance;
 pub mod startup;
 pub mod theme;
 pub mod views;
+pub mod welcome;

@@ -16,13 +16,16 @@ use crate::app_state::AppState;
 use crate::command_palette::Entry;
 use crate::config_watch::{self, ConfigWatcher};
 use crate::focus::{self, Area, Available};
+use crate::link_registration::{self, Locations, XdgMime};
 use crate::notices::NoticeKind;
 use crate::os_appearance::OsExtras;
 use crate::theme::OsAppearance;
 use crate::views::command_palette::{PaletteEvent, PaletteView};
 use crate::views::host_switcher::{HostSwitcherView, SwitcherEvent};
 use crate::views::overview::{OverviewEvent, OverviewSetup, OverviewView};
+use crate::views::welcome::{WelcomeEvent, WelcomeView};
 use crate::views::{notice_area, theme};
+use crate::welcome::{self, ConfigLine, Welcome};
 
 /// Focus handles of the main areas.
 struct AreaFocus {
@@ -39,6 +42,7 @@ pub struct RootView {
     focus: AreaFocus,
     palette: Option<(Entity<PaletteView>, Subscription)>,
     switcher: Option<(Entity<HostSwitcherView>, Subscription)>,
+    welcome: Option<(Entity<WelcomeView>, Subscription)>,
     overview: Entity<OverviewView>,
     home: PathBuf,
     watcher: Option<ConfigWatcher>,
@@ -111,6 +115,7 @@ impl RootView {
             focus,
             palette: None,
             switcher: None,
+            welcome: None,
             overview,
             home,
             watcher: None,
@@ -119,7 +124,109 @@ impl RootView {
             _subscriptions: vec![appearance, overview_events],
         };
         me.reload(cx);
+        if welcome::show_at_start(&me.state.prefs) {
+            me.show_welcome(&act::app::ShowWelcome, window, cx);
+        }
         me
+    }
+
+    fn link_locations(&self) -> Locations {
+        Locations::current(&self.home, &self.state.paths.state)
+    }
+
+    /// Opens the welcome panel (first start, or Help, FR-032).
+    fn show_welcome(
+        &mut self,
+        _: &act::app::ShowWelcome,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let path = self.overview.read(cx).model().config_path().to_owned();
+        let shown = crate::overview::display_path(&path, &self.home);
+        let config = if path.is_file() {
+            ConfigLine::Found(shown)
+        } else {
+            ConfigLine::Missing(shown)
+        };
+        let loc = self.link_locations();
+        let registered = link_registration::is_registered(&loc, &XdgMime);
+        let model = Welcome::new(
+            &self.state.prefs,
+            config,
+            loc.appimage.is_some(),
+            registered,
+        );
+        self.update_prefs(Welcome::mark_shown);
+        let i18n = std::rc::Rc::clone(&self.state.i18n);
+        let view = cx.new(|cx| WelcomeView::new(model, i18n, cx));
+        let sub = cx.subscribe_in(&view, window, Self::on_welcome_event);
+        self.welcome = Some((view, sub));
+        cx.notify();
+    }
+
+    #[allow(
+        clippy::trivially_copy_pass_by_ref,
+        reason = "GPUI passes events by reference"
+    )]
+    fn on_welcome_event(
+        &mut self,
+        view: &Entity<WelcomeView>,
+        event: &WelcomeEvent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        match *event {
+            WelcomeEvent::CrashReports(on) => {
+                let prefs = &mut self.state.prefs;
+                let store = &mut self.state.settings;
+                view.update(cx, |v, cx| {
+                    rooty_settings::view_state::update_settings(store, prefs, |p| {
+                        v.model_mut().set_crash_reports(on, p);
+                    });
+                    cx.notify();
+                });
+                self.save_settings();
+            }
+            WelcomeEvent::LinkHandler(on) => {
+                let prefs = &mut self.state.prefs;
+                let store = &mut self.state.settings;
+                let change = view.update(cx, |v, cx| {
+                    cx.notify();
+                    rooty_settings::view_state::update_settings(store, prefs, |p| {
+                        v.model_mut().set_link_handler(on, p)
+                    })
+                });
+                self.save_settings();
+                if change {
+                    let loc = self.link_locations();
+                    cx.background_spawn(async move {
+                        let result = if on {
+                            link_registration::register(&loc, &XdgMime)
+                        } else {
+                            link_registration::unregister(&loc, &XdgMime)
+                        };
+                        if let Err(e) = result {
+                            tracing::warn!(error = %e, registered = on, "rooty:// link handler change failed");
+                        }
+                    })
+                    .detach();
+                }
+            }
+            WelcomeEvent::Closed => {
+                let model = view.read(cx).model().clone();
+                self.update_prefs(|p| model.dismiss(p));
+                self.welcome = None;
+                self.focus_area(Area::Overview, window, cx);
+                cx.notify();
+            }
+        }
+    }
+
+    /// Changes preferences and saves them if anything changed.
+    fn update_prefs(&mut self, change: impl FnOnce(&mut rooty_settings::AppSettings)) {
+        let state = &mut self.state;
+        rooty_settings::view_state::update_settings(&mut state.settings, &mut state.prefs, change);
+        self.save_settings();
     }
 
     /// Reads the SSH config again in the background and shows it (FR-005).
@@ -465,6 +572,7 @@ impl Render for RootView {
             .on_action(cx.listener(Self::focus_hosts))
             .on_action(cx.listener(Self::toggle_palette))
             .on_action(cx.listener(Self::toggle_switcher))
+            .on_action(cx.listener(Self::show_welcome))
             .on_action(|_: &act::app::Quit, _, cx| cx.quit())
             .size_full()
             .relative()
@@ -473,6 +581,7 @@ impl Render for RootView {
             .bg(theme.background)
             .text_color(theme.foreground)
             .children(notices)
+            .children(self.welcome.as_ref().map(|(w, _)| w.clone()))
             .child(overview)
             .child(tab_bar)
             .child(terminal);

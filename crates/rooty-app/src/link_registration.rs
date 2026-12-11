@@ -62,6 +62,23 @@ pub struct Locations {
 }
 
 impl Locations {
+    /// This process's locations: `$APPIMAGE`, `$XDG_DATA_HOME` (default `~/.local/share`).
+    #[must_use]
+    pub fn current(home: &Path, state: &Path) -> Self {
+        let appimage = std::env::var_os("APPIMAGE")
+            .filter(|v| !v.is_empty())
+            .map(PathBuf::from);
+        let data_home = std::env::var_os("XDG_DATA_HOME")
+            .map(PathBuf::from)
+            .filter(|p| p.is_absolute())
+            .unwrap_or_else(|| home.join(".local").join("share"));
+        Self {
+            appimage,
+            data_home,
+            state: state.to_owned(),
+        }
+    }
+
     /// The desktop file path.
     #[must_use]
     pub fn desktop_file(&self) -> PathBuf {

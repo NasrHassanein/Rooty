@@ -12,9 +12,19 @@ pub fn update_view<T>(
     settings: &mut AppSettings,
     change: impl FnOnce(&mut ViewSettings) -> T,
 ) -> T {
-    let before = settings.view.clone();
-    let out = change(&mut settings.view);
-    if settings.view != before {
+    update_settings(store, settings, |s| change(&mut s.view))
+}
+
+/// Applies `change` to the preferences and writes them into `store` only if something
+/// changed, so an unchanged value does not mark the file dirty.
+pub fn update_settings<T>(
+    store: &mut Store,
+    settings: &mut AppSettings,
+    change: impl FnOnce(&mut AppSettings) -> T,
+) -> T {
+    let before = settings.clone();
+    let out = change(settings);
+    if *settings != before {
         let table = settings.to_table();
         store.update(|t| *t = table);
     }

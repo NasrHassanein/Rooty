@@ -108,9 +108,9 @@ description: "Task list for Rooty Desktop SSH Client"
 - [X] T051 [P] [US1] Tests for column layouts (Default undeletable, alias required, widths 40–800, active layout fallback) in `crates/rooty-settings/tests/columns.rs` (FR-008a)
 - [X] T052 [P] [US1] Tests for config-path selection and reload within 5 s incl. editors that save by rename in `crates/rooty-app/tests/config_watch.rs` (FR-001, FR-005)
 - [X] T053 [P] [US1] View-model tests for the overview: cards/list persistence, empty states, parse-problem panel, "Large config" label above 5,000 hosts, list exposed as a table in `crates/rooty-app/tests/overview.rs` (FR-006, FR-008, FR-008a, FR-037)
-- [ ] T054 [P] [US1] View-model tests for the host switcher and the welcome panel (shown once, reopenable, crash choice off, AppImage-only link opt-in unchecked) in `crates/rooty-app/tests/{host_switcher,welcome}.rs` (FR-010a, FR-031, FR-032, FR-033a)
-- [ ] T055 [P] [US1] View-model tests for host details (effective settings, source file:line, Match note, host-key policy explanation, on-demand `ssh -G` result and its error message) in `crates/rooty-app/tests/host_details.rs` (FR-004, FR-016c)
-- [ ] T056 [P] [US1] Tests for AppImage link registration (writes the desktop file pointing at the current AppImage path, sets and restores the previous default handler, unregister removes it, no-op outside AppImage) in `crates/rooty-app/tests/link_registration.rs` (FR-033a; research R26)
+- [X] T054 [P] [US1] View-model tests for the host switcher and the welcome panel (shown once, reopenable, crash choice off, AppImage-only link opt-in unchecked) in `crates/rooty-app/tests/{host_switcher,welcome}.rs` (FR-010a, FR-031, FR-032, FR-033a)
+- [X] T055 [P] [US1] View-model tests for host details (effective settings, source file:line, Match note, host-key policy explanation, on-demand `ssh -G` result and its error message) in `crates/rooty-app/tests/host_details.rs` (FR-004, FR-016c)
+- [X] T056 [P] [US1] Tests for AppImage link registration (writes the desktop file pointing at the current AppImage path, sets and restores the previous default handler, unregister removes it, no-op outside AppImage) in `crates/rooty-app/tests/link_registration.rs` (FR-033a; research R26)
 - [ ] T057 [P] [US1] Criterion benchmarks for search per keystroke and grouping switch at 1,000 and 5,000 hosts in `crates/rooty-inventory/benches/scale.rs` (SC-004, SC-010, SC-014)
 
 ### Implementation for User Story 1
@@ -126,10 +126,10 @@ description: "Task list for Rooty Desktop SSH Client"
 - [X] T066 [US1] Implement the host card view with metric slots and the FR-016c text marker in `crates/rooty-app/src/views/host_card.rs` (FR-004, FR-016c, FR-019a)
 - [X] T067 [US1] Implement the list view as an accessible table with show/hide/reorder/resize, saved layouts, and header sort in `crates/rooty-app/src/views/host_list.rs` (FR-008a)
 - [X] T068 [US1] Implement the overview: cards/list toggle, search box, sort control, parse-problem panel, empty states, "Large config" label in `crates/rooty-app/src/views/overview.rs` (FR-006, FR-008, FR-037)
-- [ ] T069 [US1] Implement host details (effective settings, source file:line, Match note, host-key policy explanation, on-demand `ssh -G`) in `crates/rooty-app/src/views/host_details.rs` (FR-004, FR-016c)
-- [ ] T070 [US1] Implement the quick host switcher in `crates/rooty-app/src/views/host_switcher.rs` (FR-009, FR-010a)
-- [ ] T071 [US1] Implement AppImage `rooty://` registration and unregistration in `crates/rooty-app/src/link_registration.rs` (FR-033a; research R26)
-- [ ] T072 [US1] Implement the welcome panel incl. AppImage link-handler opt-in in `crates/rooty-app/src/views/welcome.rs` (FR-031, FR-032, FR-033a; data-model.md `AppSettings.link_handler`)
+- [X] T069 [US1] Implement host details (effective settings, source file:line, Match note, host-key policy explanation, on-demand `ssh -G`) in `crates/rooty-app/src/views/host_details.rs` (FR-004, FR-016c)
+- [X] T070 [US1] Implement the quick host switcher in `crates/rooty-app/src/views/host_switcher.rs` (FR-009, FR-010a)
+- [X] T071 [US1] Implement AppImage `rooty://` registration and unregistration in `crates/rooty-app/src/link_registration.rs` (FR-033a; research R26)
+- [X] T072 [US1] Implement the welcome panel incl. AppImage link-handler opt-in in `crates/rooty-app/src/views/welcome.rs` (FR-031, FR-032, FR-033a; data-model.md `AppSettings.link_handler`)
 - [X] T073 [US1] Persist view state and column layouts through settings in `crates/rooty-settings/src/view_state.rs` (FR-008, FR-008a)
 
 **Checkpoint**: US1 complete — quickstart S1 passes

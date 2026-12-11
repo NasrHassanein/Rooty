@@ -146,3 +146,23 @@ fn missing_root_gives_an_empty_set() {
     let set = load(&dir.path().join("nope"), dir.path());
     assert_eq!((set.sources.len(), set.root_error.is_none()), (0, true));
 }
+
+#[cfg(windows)]
+#[test]
+fn verbatim_windows_paths_are_not_globs() {
+    let dir = tempfile::tempdir().unwrap();
+    let ssh = std::fs::canonicalize(dir.path()).unwrap();
+    assert!(ssh.to_string_lossy().starts_with(r"\\?\"));
+    std::fs::write(
+        ssh.join("config"),
+        "Include later.conf\nInclude conf.d/*.conf\n",
+    )
+    .unwrap();
+    let set = ConfigSet::load(&LoadOptions {
+        root: ssh.join("config"),
+        home: ssh.clone(),
+        ssh_dir: ssh.clone(),
+    });
+    assert_eq!(set.include_files, [ssh.join("later.conf")]);
+    assert_eq!(set.include_dirs, [ssh.join("conf.d")]);
+}

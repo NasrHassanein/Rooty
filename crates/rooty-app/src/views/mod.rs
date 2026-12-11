@@ -10,3 +10,4 @@ pub mod notice_area;
 pub mod overview;
 pub mod root;
 pub mod theme;
+pub mod welcome;

@@ -304,7 +304,8 @@ fn has_wildcard(s: &str) -> bool {
 fn glob_dir(pattern: &Path) -> Option<PathBuf> {
     let mut dir = PathBuf::new();
     for c in pattern.components() {
-        if has_wildcard(&c.as_os_str().to_string_lossy()) {
+        // Only normal components hold wildcards: Windows' `\\?\` prefix is not one.
+        if matches!(c, Component::Normal(_)) && has_wildcard(&c.as_os_str().to_string_lossy()) {
             return Some(dir);
         }
         dir.push(c);
