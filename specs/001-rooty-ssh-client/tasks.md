@@ -55,7 +55,7 @@ description: "Task list for Rooty Desktop SSH Client"
 
 ### Tests (write first)
 
-- [ ] T017 [P] Tests for atomic write, symlink-chain resolution, backup naming and newest-10 rotation, folder mode 0700 / user-only ACL, permission preservation, and failed write leaving the old file intact in `crates/rooty-fsutil/tests/fsutil.rs` (FR-007, FR-007a, FR-007b)
+- [X] T017 [P] Tests for atomic write, symlink-chain resolution, backup naming and newest-10 rotation, folder mode 0700 / user-only ACL, permission preservation, and failed write leaving the old file intact in `crates/rooty-fsutil/tests/fsutil.rs` (FR-007, FR-007a, FR-007b)
 - [ ] T018 [P] Tests for versioned files: corrupt → `.corrupt-<ts>` + defaults, newer → read-only + version sibling, older → `.pre-v<old>`, save failure → typed error with in-memory state kept, in `crates/rooty-settings/tests/versioning.rs` (FR-035; contracts/settings-schema.md §Versioning)
 - [ ] T019 [P] Contract tests for every key, default, and range in contracts/settings-schema.md in `crates/rooty-settings/tests/settings_contract.rs` (FR-027)
 - [ ] T020 [P] Tests for per-OS config/state/data/log directories incl. Flatpak `~/.var/app/dev.rooty.Rooty` in `crates/rooty-settings/tests/paths.rs`
@@ -70,7 +70,7 @@ description: "Task list for Rooty Desktop SSH Client"
 
 ### Implementation
 
-- [ ] T029 [P] Implement atomic write-then-rename, symlink resolution, SHA-256 content hash, and backups in `~/.ssh/.rooty-backups/` in `crates/rooty-fsutil/src/{atomic,backup,hash}.rs` (FR-007, FR-007a, FR-007b; data-model.md `ConfigSource.content_hash`)
+- [X] T029 [P] Implement atomic write-then-rename, symlink resolution, SHA-256 content hash, and backups in `~/.ssh/.rooty-backups/` in `crates/rooty-fsutil/src/{atomic,backup,hash}.rs` (FR-007, FR-007a, FR-007b; data-model.md `ConfigSource.content_hash`)
 - [ ] T030 Implement per-OS and Flatpak directory resolution in `crates/rooty-settings/src/paths.rs` (research R11, R29)
 - [ ] T031 Implement the versioned-file framework (schema version, corrupt/newer/older handling, dirty flag and typed save errors) in `crates/rooty-settings/src/versioned.rs` (FR-035; research R31; data-model.md `TabLayout.schema_version`)
 - [ ] T032 Implement `AppSettings` load/validate/save per contracts/settings-schema.md in `crates/rooty-settings/src/settings.rs` (FR-027)
