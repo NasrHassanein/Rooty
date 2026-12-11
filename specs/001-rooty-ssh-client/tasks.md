@@ -61,7 +61,7 @@ description: "Task list for Rooty Desktop SSH Client"
 - [X] T020 [P] Tests for per-OS config/state/data/log directories incl. Flatpak `~/.var/app/dev.rooty.Rooty` in `crates/rooty-settings/tests/paths.rs`
 - [X] T021 [P] Tests for admin policy reading on Linux, macOS, Windows registry and "managed by your administrator" precedence in `crates/rooty-settings/tests/policy.rs` (FR-028b)
 - [X] T022 [P] Tests for logging: 2 MB × 5 rotation, 14-day pruning, debug expiry after 24 h of running time and the start-up rule (past or > 24 h ahead), redaction of secrets, terminal I/O and history, in `crates/rooty-app/tests/logging.rs` (FR-029, FR-030; research R34)
-- [ ] T023 [P] Tests for Fluent message lookup, OS-locale number/date formatting, and a lint that fails on string literals in UI text in `crates/rooty-app/tests/i18n.rs` (FR-010c)
+- [X] T023 [P] Tests for Fluent message lookup, OS-locale number/date formatting, and a lint that fails on string literals in UI text in `crates/rooty-app/tests/i18n.rs` (FR-010c)
 - [ ] T024 [P] Contract tests for single instance: lock, `instance.json`, cross-session message, 5 s no-reply error, request validation, no other file opened by the second launch, in `crates/rooty-app/tests/single_instance.rs` (contracts/single-instance.md; FR-033)
 - [X] T025 [P] Tests for the notice registry: 10 kinds, severity order then newest, dismissal lasting until quit, re-announce only on content change, "Could not save a Rooty file" raised on save failure, retried every 5 min and cleared after success, in `crates/rooty-app/tests/notices.rs` (FR-034, FR-035)
 - [ ] T026 [P] View-model tests for focus cycling (notice area when non-empty → overview → tab bar → terminal) and `hosts::Focus` working from inside a terminal in `crates/rooty-app/tests/focus.rs` (FR-010a)
@@ -76,7 +76,7 @@ description: "Task list for Rooty Desktop SSH Client"
 - [X] T032 Implement `AppSettings` load/validate/save per contracts/settings-schema.md in `crates/rooty-settings/src/settings.rs` (FR-027)
 - [X] T033 [P] Implement admin policy reading in `crates/rooty-settings/src/policy.rs` (FR-028b; data-model.md `AdminPolicy.updates_disabled`)
 - [X] T034 [P] Implement tracing with size rotation, 14-day pruning, monotonic debug expiry, start-up revert rule, and redaction layer in `crates/rooty-app/src/logging.rs` (FR-029, FR-030; research R14, R34)
-- [ ] T035 [P] Implement Fluent i18n and ICU formatting in `crates/rooty-app/src/i18n.rs` and `crates/rooty-app/locales/en-US/rooty.ftl` (FR-010c)
+- [X] T035 [P] Implement Fluent i18n and ICU formatting in `crates/rooty-app/src/i18n.rs` and `crates/rooty-app/locales/en-US/rooty.ftl` (FR-010c)
 - [ ] T036 Implement single-instance lock, `instance.json`, local socket/pipe server and client, OS session detection (incl. Flatpak via `flatpak-spawn --host`) in `crates/rooty-app/src/single_instance.rs` (FR-033; contracts/single-instance.md; data-model.md `InstanceRequest.kind`, `InstanceRequest.hosts`, `InstanceRequest.source`)
 - [ ] T037 Create the GPUI app shell: `main` order askpass-helper dispatch → update-guard hook → single instance → UI; app state and action registry, in `crates/rooty-app/src/{main.rs,app_state.rs,actions.rs}`
 - [ ] T038 Implement the command palette in `crates/rooty-app/src/views/command_palette.rs` (contracts/keyboard-shortcuts.md)

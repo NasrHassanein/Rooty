@@ -2,6 +2,7 @@
 //! library so it can be tested without a window.
 #![deny(missing_docs)]
 
+pub mod i18n;
 pub mod logging;
 pub mod notices;
 pub mod save_monitor;

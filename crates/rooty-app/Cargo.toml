@@ -18,10 +18,17 @@ path = "src/main.rs"
 rooty-fsutil.workspace = true
 rooty-settings.workspace = true
 file-rotate.workspace = true
+fluent-bundle.workspace = true
+icu.workspace = true
+jiff.workspace = true
+sys-locale.workspace = true
+thiserror.workspace = true
+unic-langid.workspace = true
 tracing.workspace = true
 tracing-subscriber = { workspace = true, default-features = false, features = ["std", "registry"] }
 
 [dev-dependencies]
+fluent-bundle.workspace = true
 tempfile.workspace = true
 toml.workspace = true
 tracing-subscriber = { workspace = true, default-features = false, features = ["std", "registry"] }

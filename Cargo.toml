@@ -84,10 +84,11 @@ ureq = "=3.6.0"
 zip = { version = "=9.9.0", default-features = false, features = ["deflate"] }
 # i18n (R15)
 fluent-bundle = "=0.16.0"
-fluent-langneg = "=0.14.2"
 unic-langid = "=0.9.6"
 sys-locale = "=0.3.2"
 icu = "=2.4.0"
+# Local time zone offset for date display (already used by file-rotate).
+jiff = "=1.1.1"
 # Errors
 thiserror = "=2.0.21"
 # Testing (R16)

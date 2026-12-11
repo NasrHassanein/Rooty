@@ -40,7 +40,7 @@ FR-018a, FR-024a, FR-028d, FR-032–FR-038 and SC-010–SC-014.
 | OS integration | `tray-icon`, `interprocess`, `url`, `zbus` (Linux), `objc2` (macOS), `windows` (Windows) | R12, R18, R19, R22, R26 |
 | Diagnostics | `tracing`, `file-rotate`, `sentry` (opt-in) | R14 |
 | Updates | `minisign-verify`, `sha2`, `ureq`, `zip` | R13 |
-| i18n | `fluent-bundle`, `fluent-langneg`, `sys-locale`, `icu` | R15 |
+| i18n | `fluent-bundle`, `unic-langid`, `sys-locale`, `icu` | R15 |
 | Testing | `proptest`, `insta`, `cargo-nextest`, `cargo-llvm-cov`, `criterion` | R16 |
 
 **Storage**: Local files only, no database — user's SSH config (tag lines only) and

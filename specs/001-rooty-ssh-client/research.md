@@ -262,8 +262,8 @@ enforce 2 MB × 5).
 
 ## R15. Localization (FR-010c)
 
-**Decision**: Project Fluent (`fluent-bundle` + `fluent-langneg`) with `en-US.ftl` as the
-only shipped locale; OS locale from `sys-locale`; numbers/dates formatted with
+**Decision**: Project Fluent (`fluent-bundle`) with `en-US.ftl` as the only shipped locale
+(`fluent-langneg` is added with a second locale; it pulls an older ICU); OS locale from `sys-locale`; numbers/dates formatted with
 `icu` (ICU4X) using the detected locale. All UI strings are referenced by message ID; a
 lint test fails on string literals passed to text elements in `rooty-app`.
 
