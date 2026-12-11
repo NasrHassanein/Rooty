@@ -8,6 +8,7 @@ publish.workspace = true
 
 [dependencies]
 alacritty_terminal.workspace = true
+gpui.workspace = true
 portable-pty.workspace = true
 rooty-settings.workspace = true
 rooty-ssh.workspace = true

@@ -34,7 +34,11 @@ fn main() -> ExitCode {
             let prompt = args.first().map_or("", String::as_str);
             let env = |k: &str| std::env::var(k).ok();
             let code = rooty_ssh::askpass::run_helper(prompt, &env, &mut std::io::stdout().lock());
-            return if code == 0 { ExitCode::SUCCESS } else { ExitCode::FAILURE };
+            return if code == 0 {
+                ExitCode::SUCCESS
+            } else {
+                ExitCode::FAILURE
+            };
         }
         Mode::App(launch) => launch,
     };

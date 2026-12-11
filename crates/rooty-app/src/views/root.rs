@@ -95,7 +95,12 @@ impl RootView {
             i18n: std::rc::Rc::clone(&state.i18n),
             focus: focus.overview.clone(),
         };
-        let overview = cx.new(|cx| OverviewView::new(setup, window, cx));
+        let recency = state.history.recency();
+        let overview = cx.new(|cx| {
+            let mut view = OverviewView::new(setup, window, cx);
+            view.set_last_connected(recency, cx);
+            view
+        });
         let overview_events = cx.subscribe_in(&overview, window, Self::on_overview_event);
         let (config_changed, changes) = async_channel::unbounded::<()>();
         cx.spawn(async move |this, cx| {
@@ -477,17 +482,8 @@ impl RootView {
             .map_or_else(Vec::new, |i| i.hosts.clone());
         let os_user = overview.os_user().to_owned();
         let i18n = std::rc::Rc::clone(&self.state.i18n);
-        // Connection history (recency) arrives with User Story 2.
-        let view = cx.new(|cx| {
-            HostSwitcherView::new(
-                &hosts,
-                std::collections::HashMap::new(),
-                &os_user,
-                i18n,
-                window,
-                cx,
-            )
-        });
+        let recency = self.state.history.recency();
+        let view = cx.new(|cx| HostSwitcherView::new(&hosts, recency, &os_user, i18n, window, cx));
         let sub = cx.subscribe_in(
             &view,
             window,

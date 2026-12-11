@@ -97,6 +97,41 @@ impl Emulator {
         self.term.resize(Dims(size));
     }
 
+    /// Scrolls the view `lines` up (positive) or down (negative) through the scrollback.
+    pub fn scroll(&mut self, lines: i32) {
+        self.term
+            .scroll_display(alacritty_terminal::grid::Scroll::Delta(lines));
+    }
+
+    /// Back to the newest output (typing does this).
+    pub fn scroll_to_bottom(&mut self) {
+        self.term
+            .scroll_display(alacritty_terminal::grid::Scroll::Bottom);
+    }
+
+    /// Whether the program enabled bracketed paste.
+    #[must_use]
+    pub fn bracketed_paste(&self) -> bool {
+        self.term
+            .mode()
+            .contains(alacritty_terminal::term::TermMode::BRACKETED_PASTE)
+    }
+
+    /// Whether arrow keys send application sequences (`ESC O A`).
+    #[must_use]
+    pub fn app_cursor(&self) -> bool {
+        self.term
+            .mode()
+            .contains(alacritty_terminal::term::TermMode::APP_CURSOR)
+    }
+
+    /// Lines of scrollback currently held.
+    #[must_use]
+    pub fn history_lines(&self) -> usize {
+        use alacritty_terminal::grid::Dimensions as _;
+        self.term.grid().history_size()
+    }
+
     /// The emulator (for rendering).
     #[must_use]
     pub fn term(&self) -> &Term<impl EventListener> {

@@ -6257,6 +6257,7 @@ name = "rooty-terminal"
 version = "0.1.0"
 dependencies = [
  "alacritty_terminal",
+ "gpui-pre",
  "portable-pty",
  "rooty-settings",
  "rooty-ssh",

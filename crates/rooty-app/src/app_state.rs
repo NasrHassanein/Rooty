@@ -1,6 +1,7 @@
 //! Everything the running app holds outside the UI: folders, settings, notices, theme.
 //! Kept free of GPUI so it can be tested directly; the root view owns one `AppState`.
 
+use crate::history_store::HistoryStore;
 use std::rc::Rc;
 use std::time::SystemTime;
 
@@ -36,6 +37,8 @@ pub struct AppState {
     pub theme: ThemeController,
     /// Whether and how updates are checked.
     pub updates: UpdatesState,
+    /// Connection history (FR-017i).
+    pub history: HistoryStore,
 }
 
 impl AppState {
@@ -82,7 +85,9 @@ impl AppState {
         }
         let theme = ThemeController::new(prefs.appearance_mode, &prefs.accent, os);
         let updates = UpdatesState::resolve(prefs.updates_enabled, policy, install);
+        let history = HistoryStore::load(&paths.state, now);
         Self {
+            history,
             paths,
             settings,
             prefs,

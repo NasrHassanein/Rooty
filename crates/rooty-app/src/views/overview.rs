@@ -3,6 +3,8 @@
 //! State lives in [`OverviewModel`]; saved view settings go to the owner through
 //! [`OverviewEvent::Save`].
 
+use std::collections::HashMap;
+
 use std::rc::Rc;
 
 use gpui::{
@@ -138,6 +140,13 @@ impl OverviewView {
     #[must_use]
     pub fn model(&self) -> &OverviewModel {
         &self.model
+    }
+
+    /// When each alias was last connected to; ranks search ties (FR-009).
+    pub fn set_last_connected(&mut self, recency: HashMap<String, u64>, cx: &mut Context<Self>) {
+        self.model.set_last_connected(recency);
+        self.sync_table(cx);
+        cx.notify();
     }
 
     /// The OS user shown when a host sets no `User`.
