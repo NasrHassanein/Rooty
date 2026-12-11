@@ -59,6 +59,20 @@ pub fn load(path: &Path, home: &Path) -> Loaded {
     Loaded { set, inventory }
 }
 
+/// A path in the form used for comparing watch events with targets: canonical when it (or
+/// its folder) exists. Windows may report a new file by its 8.3 short name and macOS by a
+/// path through `/private`; both resolve to the same canonical path.
+#[must_use]
+pub fn comparable(path: &Path) -> PathBuf {
+    if let Ok(p) = std::fs::canonicalize(path) {
+        return p;
+    }
+    match (path.parent().map(std::fs::canonicalize), path.file_name()) {
+        (Some(Ok(parent)), Some(name)) => parent.join(name),
+        _ => path.to_owned(),
+    }
+}
+
 /// What a reload depends on.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Targets {
@@ -71,8 +85,8 @@ impl Targets {
     #[must_use]
     pub fn of(set: &ConfigSet) -> Self {
         Self {
-            files: set.watch_files().into_iter().collect(),
-            dirs: set.include_dirs.iter().cloned().collect(),
+            files: set.watch_files().iter().map(|p| comparable(p)).collect(),
+            dirs: set.include_dirs.iter().map(|p| comparable(p)).collect(),
         }
     }
 
@@ -81,6 +95,7 @@ impl Targets {
     /// (created or removed).
     #[must_use]
     pub fn is_relevant(&self, changed: &Path) -> bool {
+        let changed = &comparable(changed);
         changed.parent().is_some_and(|p| self.dirs.contains(p))
             || self
                 .files
