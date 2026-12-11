@@ -48,6 +48,7 @@ mod imp {
 #[allow(unsafe_code)] // One libc call with a fixed-size output struct, verified in spike T011.
 mod imp {
     #[repr(C)]
+    #[allow(clippy::struct_field_names)] // names follow <bsm/audit.h>
     struct AuditinfoAddr {
         ai_auid: u32,
         ai_mask: [u32; 2],

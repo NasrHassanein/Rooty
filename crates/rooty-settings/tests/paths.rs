@@ -14,6 +14,7 @@ fn env(pairs: &[(&str, &str)]) -> impl Fn(&str) -> Option<String> + use<> {
     move |k| map.get(k).cloned()
 }
 
+#[cfg(unix)] // Unix path separators
 #[test]
 fn linux_defaults_follow_xdg_fallbacks() {
     let p = Paths::resolve(Os::Linux, false, Path::new("/home/u"), env(&[]));
@@ -24,6 +25,7 @@ fn linux_defaults_follow_xdg_fallbacks() {
     assert_eq!(p.ssh, PathBuf::from("/home/u/.ssh"));
 }
 
+#[cfg(unix)] // Unix path separators
 #[test]
 fn socket_folder_is_short_and_per_user() {
     let p = Paths::resolve(
@@ -61,6 +63,7 @@ fn socket_folder_is_short_and_per_user() {
     assert!(p.runtime.join("instance.sock").as_os_str().len() < 104);
 }
 
+#[cfg(unix)] // Unix path separators
 #[test]
 fn linux_uses_absolute_xdg_variables_only() {
     let e = env(&[
@@ -72,6 +75,7 @@ fn linux_uses_absolute_xdg_variables_only() {
     assert_eq!(p.state, PathBuf::from("/home/u/.local/state/rooty"));
 }
 
+#[cfg(unix)] // Unix path separators
 #[test]
 fn flatpak_uses_the_app_folder_and_the_real_ssh_folder() {
     let app = "/home/u/.var/app/dev.rooty.Rooty";
@@ -96,6 +100,7 @@ fn flatpak_uses_the_app_folder_and_the_real_ssh_folder() {
     assert_eq!(p, q);
 }
 
+#[cfg(unix)] // Unix path separators
 #[test]
 fn macos_folders() {
     let p = Paths::resolve(Os::MacOs, false, Path::new("/Users/u"), env(&[]));
