@@ -52,6 +52,26 @@ impl RootView {
         .detach();
     }
 
+    /// Saves the duration of running sessions every 5 minutes (FR-017i, research R33).
+    pub(super) fn start_history_timer(cx: &mut Context<Self>) {
+        cx.spawn(async move |this, cx| {
+            loop {
+                cx.background_executor()
+                    .timer(std::time::Duration::from_mins(5))
+                    .await;
+                let alive = this
+                    .update(cx, |this, _| {
+                        this.state.history.update_running(SystemTime::now());
+                    })
+                    .is_ok();
+                if !alive {
+                    break;
+                }
+            }
+        })
+        .detach();
+    }
+
     fn sessions_ready(
         &mut self,
         discovery: Discovery,
@@ -204,6 +224,11 @@ impl RootView {
         let Some(services) = self.services.clone() else {
             return;
         };
+        if let Err(e) = services.store_status() {
+            // The credentials page explains why; no offer that cannot be kept (FR-017f).
+            tracing::info!(error = ?e, "keychain unusable: no save offer");
+            return;
+        }
         let i18n = &self.state.i18n;
         let kind = i18n.tr(
             match account {
@@ -262,6 +287,53 @@ impl RootView {
                 }),
             ],
         );
+    }
+
+    /// History and saved secrets for the host details of `host`.
+    pub(super) fn details_extras(
+        &self,
+        host: &str,
+        cx: &Context<Self>,
+    ) -> crate::views::host_details::DetailsExtras {
+        let records = self.state.history.for_host(host);
+        let history = crate::host_history::rows(&records, &self.state.i18n);
+        let saved: Vec<Account> = self.services.as_ref().map_or_else(Vec::new, |s| {
+            s.saved(&|_| true)
+                .into_iter()
+                .map(|l| l.account)
+                .filter(|a| a.host() == host)
+                .collect()
+        });
+        let remove_secrets: Option<crate::views::host_history::OnClear> =
+            match (&self.services, saved.is_empty()) {
+                (Some(services), false) => {
+                    let (services, saved) = (Rc::clone(services), saved.clone());
+                    Some(Rc::new(move |window, cx| {
+                        for account in &saved {
+                            if let Err(e) = services.remove_secret(account) {
+                                tracing::warn!(error = ?e, "saved secret not removed");
+                            }
+                        }
+                        gpui_component::WindowExt::close_sheet(window, cx);
+                    }))
+                }
+                _ => None,
+            };
+        let this = cx.entity().downgrade();
+        let alias = host.to_owned();
+        let on_clear: crate::views::host_history::OnClear = Rc::new(move |window, cx| {
+            let _ = this.update(cx, |this, _| {
+                this.state.history.clear_host(&alias);
+                this.flush_history();
+            });
+            gpui_component::WindowExt::close_sheet(window, cx);
+        });
+        crate::views::host_details::DetailsExtras {
+            history,
+            saved_secrets: crate::views::host_history::saved_secrets_line(&saved, &self.state.i18n),
+            on_clear_history: (!records.is_empty()).then_some(on_clear),
+            on_remove_secrets: remove_secrets,
+        }
     }
 
     /// Imported themes changed on disk or at start.

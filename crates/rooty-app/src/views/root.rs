@@ -154,6 +154,7 @@ impl RootView {
         };
         me.reload_themes();
         me.start_sessions(window, cx);
+        Self::start_history_timer(cx);
         me.reload(cx);
         if welcome::show_at_start(&me.state.prefs) {
             me.show_welcome(&act::app::ShowWelcome, window, cx);
@@ -340,15 +341,13 @@ impl RootView {
         };
         let config_path = overview.model().config_path().to_owned();
         let os_user = overview.os_user().to_owned();
-        crate::views::host_details::open(
-            host,
-            &config_path,
-            &self.home,
-            &os_user,
-            &self.state.i18n,
-            window,
-            cx,
-        );
+        let ctx = crate::views::host_details::DetailsContext {
+            config_path,
+            home: self.home.clone(),
+            os_user,
+            extras: self.details_extras(&host.id, cx),
+        };
+        crate::views::host_details::open(host, ctx, &self.state.i18n, window, cx);
     }
 
     /// Saves dirty settings now and raises or clears the "could not save" notice.

@@ -5,6 +5,7 @@ pub mod command_palette;
 pub mod dialogs;
 pub mod host_card;
 pub mod host_details;
+pub mod host_history;
 pub mod host_list;
 pub mod host_switcher;
 pub mod notice_area;

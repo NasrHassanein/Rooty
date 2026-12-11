@@ -284,3 +284,72 @@ theme-error-too-large = The file is larger than 1 MB.
 theme-error-parse = The file could not be read: { $reason }
 theme-error-missing = The color { $color } is missing.
 theme-error-bad-color = The color { $color } is not a valid color.
+
+## Connection history (FR-017i).
+history-title = Connection history
+history-empty = No connections recorded for this host.
+history-col-started = Started
+history-col-duration = Duration
+history-col-ended = How it ended
+history-duration = { $hours ->
+    [0] { $minutes ->
+        [0] less than a minute
+       *[other] { $minutes } min
+    }
+   *[other] { $hours } h { $minutes } min
+}
+history-clear-host = Clear this host's history
+details-saved-secrets = Saved in the system keychain: { $what }
+details-no-saved-secrets = Nothing saved in the system keychain for this host.
+
+## Saved credentials page (FR-017f).
+settings-title = Settings
+settings-page-terminal = Terminal
+settings-page-credentials = Saved credentials
+credentials-intro = Passwords and key passphrases Rooty keeps in your system keychain. The secrets themselves are never shown.
+credentials-empty = No passwords or passphrases are saved.
+credentials-col-host = Host
+credentials-col-what = Saved
+credentials-remove = Remove
+credentials-remove-all = Remove all
+credentials-orphaned = host no longer in config
+credentials-unavailable = The system keychain cannot be used ({ $reason }), so Rooty does not offer to save passwords. Connecting still works: type the password when asked.
+credentials-locked = The system keychain is locked, so Rooty does not offer to save passwords. Unlock it in your system settings; connecting still works by typing the password.
+credentials-remove-failed = Could not remove it from the system keychain: { $reason }
+
+## Terminal settings page (FR-010d, FR-017e, FR-017g).
+terminal-settings-profile = Profile
+terminal-settings-font = Font
+terminal-settings-font-size = Font size
+terminal-settings-font-default = Default monospace font
+terminal-settings-cursor = Cursor
+terminal-settings-cursor-blink = Blinking cursor
+terminal-settings-theme = Color theme
+terminal-settings-import = Import theme…
+terminal-settings-import-done = { $count ->
+    [one] Imported one theme.
+   *[other] Imported { $count } themes.
+}
+terminal-settings-scrollback = Scrollback lines
+terminal-settings-announce = Read new terminal output aloud with a screen reader
+terminal-settings-new-profile = New profile
+terminal-settings-profile-name = Profile name
+terminal-settings-create = Create
+terminal-settings-delete-profile = Delete profile
+terminal-settings-hosts = Per-host choices
+terminal-settings-hosts-empty = No host has its own clipboard, paste or profile choice.
+terminal-settings-clipboard = Clipboard writes
+terminal-settings-paste = Paste warning
+scrollback-estimate = about { $mb } MB per tab
+cursor-block = Block
+cursor-bar = Bar
+cursor-underline = Underline
+clipboard-choice-ask = Ask
+clipboard-choice-allow = Allow
+clipboard-choice-deny = Deny
+paste-choice-warn = Warn
+paste-choice-off = Don't warn
+profile-deleted-hosts = { $count ->
+    [one] The host { $hosts } now uses the Default profile.
+   *[other] These hosts now use the Default profile: { $hosts }.
+}
