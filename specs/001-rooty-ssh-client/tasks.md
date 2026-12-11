@@ -64,8 +64,8 @@ description: "Task list for Rooty Desktop SSH Client"
 - [X] T023 [P] Tests for Fluent message lookup, OS-locale number/date formatting, and a lint that fails on string literals in UI text in `crates/rooty-app/tests/i18n.rs` (FR-010c)
 - [X] T024 [P] Contract tests for single instance: lock, `instance.json`, cross-session message, 5 s no-reply error, request validation, no other file opened by the second launch, in `crates/rooty-app/tests/single_instance.rs` (contracts/single-instance.md; FR-033)
 - [X] T025 [P] Tests for the notice registry: 10 kinds, severity order then newest, dismissal lasting until quit, re-announce only on content change, "Could not save a Rooty file" raised on save failure, retried every 5 min and cleared after success, in `crates/rooty-app/tests/notices.rs` (FR-034, FR-035)
-- [ ] T026 [P] View-model tests for focus cycling (notice area when non-empty → overview → tab bar → terminal) and `hosts::Focus` working from inside a terminal in `crates/rooty-app/tests/focus.rs` (FR-010a)
-- [ ] T027 [P] Tests for light/dark/system mode, accent palette contrast ratios (4.5:1 text, 3:1 large text and UI elements), high-contrast precedence, re-theme within 1 s of an OS appearance change (fake appearance source; tokens in effect before the next frame), and status colors unaffected by accent in `crates/rooty-app/tests/theme.rs` (FR-010b, FR-010e)
+- [X] T026 [P] View-model tests for focus cycling (notice area when non-empty → overview → tab bar → terminal) and `hosts::Focus` working from inside a terminal in `crates/rooty-app/tests/focus.rs` (FR-010a)
+- [X] T027 [P] Tests for light/dark/system mode, accent palette contrast ratios (4.5:1 text, 3:1 large text and UI elements), high-contrast precedence, re-theme within 1 s of an OS appearance change (fake appearance source; tokens in effect before the next frame), and status colors unaffected by accent in `crates/rooty-app/tests/theme.rs` (FR-010b, FR-010e)
 - [ ] T028 [P] View-model tests for the command palette (lists registered actions with their current shortcuts, fuzzy filter, runs the chosen action, unavailable actions shown disabled) in `crates/rooty-app/tests/command_palette.rs`
 
 ### Implementation
@@ -82,9 +82,9 @@ description: "Task list for Rooty Desktop SSH Client"
 - [ ] T038 Implement the command palette in `crates/rooty-app/src/views/command_palette.rs` (contracts/keyboard-shortcuts.md)
 - [ ] T039 Implement the notice registry and notice area view in `crates/rooty-app/src/notices.rs` and `crates/rooty-app/src/views/notice_area.rs` (FR-034; data-model.md `Notice.kind`, `Notice.severity`, `Notice.dismissible`, `Notice.content`, `Notice.revision`, `Notice.created_at`, `Notice.dismissed`)
 - [X] T040 Implement the save monitor that collects dirty stores, raises/clears the "Could not save a Rooty file" notice, and retries on change and every 5 minutes in `crates/rooty-app/src/save_monitor.rs` (FR-035; research R31)
-- [ ] T041 Implement focus cycling and `hosts::Focus` in `crates/rooty-app/src/focus.rs` (FR-010a; contracts/keyboard-shortcuts.md)
+- [X] T041 Implement focus cycling and `hosts::Focus` in `crates/rooty-app/src/focus.rs` (FR-010a; contracts/keyboard-shortcuts.md)
 - [ ] T042 [P] Implement OS appearance, accent color, and high-contrast reading per platform, listening for OS change notifications (never polling) in `crates/rooty-app/src/os_appearance.rs` (FR-010e; research R19)
-- [ ] T043 Implement light/dark/system mode, accent palette, high-contrast precedence, and contrast-checked design tokens, re-applied in the next frame after an OS change (≤ 1 s) in `crates/rooty-app/src/theme.rs` (FR-010b, FR-010e)
+- [X] T043 Implement light/dark/system mode, accent palette, high-contrast precedence, and contrast-checked design tokens, re-applied in the next frame after an OS change (≤ 1 s) in `crates/rooty-app/src/theme.rs` (FR-010b, FR-010e)
 
 **Checkpoint**: Foundation ready — user stories can start (US1 and US2 in parallel)
 
