@@ -23,13 +23,13 @@ FR-018a, FR-024a, FR-028d, FR-032–FR-038 and SC-010–SC-014.
 
 ## Technical Context
 
-**Language/Version**: Rust stable, MSRV 1.90 (pinned in `rust-toolchain.toml`), edition 2024
+**Language/Version**: Rust stable, MSRV 1.92 (ADR 0012; pinned in `rust-toolchain.toml`), edition 2024
 
 **Primary Dependencies** (each justified in research.md; exact versions pinned at T001):
 
 | Area | Crates | Research |
 |------|--------|----------|
-| UI | `gpui`, `gpui-component` | R5 |
+| UI | `gpui-pre` (as `gpui`), `gpui-pre-platform`, `gpui-component` (ADR 0012) | R5 |
 | Terminal | `alacritty_terminal`, `portable-pty` | R4 |
 | Transport | system OpenSSH ≥ 8.4 (not bundled) | R1 |
 | Async / processes | `async-process`, `async-lock`, `async-fs` (GPUI executors, no Tokio) | R6 |

@@ -18,16 +18,16 @@ env:
 
 jobs:
   msrv:
-    name: GPUI on Rust 1.90?
+    name: GPUI on Rust 1.92?
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@1.90
+      - uses: dtolnay/rust-toolchain@1.92
       - run: ./script/linux-deps.sh
-      - name: cargo check with 1.90
+      - name: cargo check with 1.92
         working-directory: spikes
         continue-on-error: true
-        run: cargo +1.90 check --bins 2>&1 | tail -30
+        run: cargo +1.92 check --bins 2>&1 | tail -30
 
   probes:
     name: probes (${{ matrix.os }})

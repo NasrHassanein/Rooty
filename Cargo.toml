@@ -18,14 +18,14 @@ exclude = ["spikes"]
 [workspace.package]
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.90"
+rust-version = "1.92"
 license = "Apache-2.0"
 publish = false
 
 # Every third-party crate is pinned to an exact version (plan.md §Technical Context, T001).
 # Each is justified in specs/001-rooty-ssh-client/research.md. Versions were chosen so that
-# every crate's own minimum Rust version is <= our MSRV (1.90): `notify` 9 and
-# `tray-icon` 0.27+ need newer Rust, so the last compatible releases are pinned instead.
+# every crate's own minimum Rust version is <= our MSRV (1.92, raised from 1.90 by
+# docs/adr/0012-gpui-stack-and-msrv.md because GPUI's own dependencies need it).
 # Member crates reference these with `workspace = true` and only list what they use.
 [workspace.dependencies]
 # Internal crates
@@ -37,8 +37,10 @@ rooty-metrics = { path = "crates/rooty-metrics" }
 rooty-settings = { path = "crates/rooty-settings" }
 rooty-terminal = { path = "crates/rooty-terminal" }
 
-# UI (R5)
-gpui = "=0.3.0"
+# UI (R5, ADR 0012). gpui-component 0.13 is built on `gpui-pre` (a snapshot of Zed's GPUI),
+# so the three crates move together. The Linux features enable Wayland, X11 and AT-SPI.
+gpui = { package = "gpui-pre", version = "=0.3.16" }
+gpui_platform = { package = "gpui-pre-platform", version = "=0.3.16", features = ["wayland", "x11"] }
 gpui-component = "=0.13.0"
 # Terminal (R4)
 alacritty_terminal = "=0.26.0"
@@ -48,8 +50,8 @@ async-process = "=2.6.0"
 async-lock = "=3.5.0"
 async-fs = "=2.3.0"
 # Config & files (R3, R10, R11)
-notify = "=8.2.0"
-notify-debouncer-full = "=0.7.0"
+notify = "=9.0.0"
+notify-debouncer-full = "=0.8.0"
 sha2 = "=0.11.3"
 directories = "=6.0.0"
 # Inventory (R9, R17)
@@ -64,7 +66,8 @@ serde_json = "=1.0.157"
 plist = "=1.10.5"
 yaml-rust2 = "=0.13.2"
 # OS integration (R12, R18, R19, R22, R26)
-tray-icon = "=0.26.0"
+# 0.26 is the release tested in the T012 spike; `ksni` is the pure-Rust Linux tray backend.
+tray-icon = { version = "=0.26.0", default-features = false, features = ["ksni"] }
 interprocess = "=2.4.11"
 url = "=2.5.9"
 zbus = { version = "=6.6.0", default-features = false, features = ["async-io"] }

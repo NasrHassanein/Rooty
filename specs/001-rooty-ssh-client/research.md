@@ -105,9 +105,12 @@ modular).
 
 ## R5. GPUI framework and UI components
 
-**Decision**: `gpui` from crates.io (pinned exact version) plus **`gpui-component`**
-(Longbridge, Apache-2.0) for inputs, virtualized lists, tabs, dialogs, settings forms, and
-theming.
+**Decision**: **`gpui-component`** (Longbridge, Apache-2.0) for inputs, virtualized lists,
+tabs, dialogs, settings forms, and theming, on the GPUI it is built on: `gpui-pre` and
+`gpui-pre-platform` (snapshots of Zed's GPUI on crates.io), all pinned exactly and upgraded
+together. Updated after the Phase 1 spikes: see
+[ADR 0012](../../docs/adr/0012-gpui-stack-and-msrv.md) and the accessibility results in
+[ADR 0008](../../docs/adr/0008-accessibility-spike.md).
 
 **Rationale**: GPUI gives GPU-accelerated rendering suited to a terminal and a
 1,000-card grid (SC-004). `gpui-component` avoids building widgets from scratch
@@ -268,7 +271,7 @@ lint test fails on string literals passed to text elements in `rooty-app`.
 
 ## R16. Tooling and quality gates (Constitution I, V, VII)
 
-**Decision**: Rust stable (MSRV pinned in `rust-toolchain.toml`, 1.90+), `cargo fmt`,
+**Decision**: Rust stable (MSRV pinned in `rust-toolchain.toml`, 1.92+, ADR 0012), `cargo fmt`,
 `cargo clippy -D warnings`, `#![deny(missing_docs)]` on library crates, `cargo test`
 (+ `cargo nextest` in CI), `proptest` for parsers, `insta` for snapshot tests,
 `cargo-llvm-cov` for changed-code coverage, `cargo-deny` for licenses/advisories (rejects

@@ -27,7 +27,7 @@ description: "Task list for Rooty Desktop SSH Client"
 **Purpose**: Workspace, tooling, fixtures, and de-risking spikes (plan.md §Implementation Phasing step 0)
 
 - [X] T001 Create the cargo workspace with crates `rooty-fsutil`, `rooty-sshconfig`, `rooty-inventory`, `rooty-ssh`, `rooty-metrics`, `rooty-settings`, `rooty-terminal`, `rooty-launcher`, `rooty-app` and the `xtask` package, with dependencies pinned to exact versions per plan.md §Technical Context, in `Cargo.toml`
-- [X] T002 [P] Pin MSRV 1.90 / edition 2024 in `rust-toolchain.toml`, add `rustfmt.toml`, workspace clippy lints with `-D warnings` in `Cargo.toml`, and `#![deny(missing_docs)]` in every library crate's `src/lib.rs`
+- [X] T002 [P] Pin MSRV 1.90 (raised to 1.92 by ADR 0012) / edition 2024 in `rust-toolchain.toml`, add `rustfmt.toml`, workspace clippy lints with `-D warnings` in `Cargo.toml`, and `#![deny(missing_docs)]` in every library crate's `src/lib.rs`
 - [X] T003 [P] Configure `cargo-deny` (deny GPL/AGPL, allow MPL-2.0, advisories, duplicate check) in `deny.toml`
 - [X] T004 [P] Set up CI on Linux, macOS, Windows running fmt, clippy, `cargo nextest`, `cargo deny`, `cargo llvm-cov` with a changed-code ≥ 80% gate, plus a Linux Flatpak build job, in `.github/workflows/ci.yml`
 - [X] T005 [P] Create `README.md` (purpose, setup, run, test), `CHANGELOG.md`, and ADR stubs `docs/adr/0001-system-openssh.md`, `0002-terminal-stack.md`, `0003-updater.md`, `0004-single-instance.md`, `0005-relaxed-host-key-policy.md`, `0006-notice-model.md`, `0007-flatpak.md`

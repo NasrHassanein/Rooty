@@ -1,6 +1,6 @@
 # MSRV and CI toolchain (plan.md §Technical Context). Read by rustup; distro-packaged
 # toolchains ignore this file, so `rust-version` in Cargo.toml is also enforced in CI.
 [toolchain]
-channel = "1.90"
+channel = "1.92"
 components = ["rustfmt", "clippy", "llvm-tools-preview"]
 profile = "minimal"

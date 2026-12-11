@@ -1,6 +1,6 @@
 # ADR 0012: GPUI crates and minimum Rust version
 
-- **Status**: Proposed (found in the Phase 1 spikes, 2026-12-11) — needs the owner's approval
+- **Status**: Accepted (owner approved 2026-12-11)
 - **Date**: 2026-12-11
 - **Research**: [R5](../../specs/001-rooty-ssh-client/research.md); plan "Technical Context"
 
@@ -21,7 +21,7 @@ The plan pins `gpui = 0.3.0` and `gpui-component = 0.13.0` with MSRV 1.90. The s
 4. Tokio appears only for the WebAssembly target (`gpui-pre-reqwest`); desktop targets stay
    Tokio-free, so the ban in `deny.toml` holds.
 
-## Decision (proposed)
+## Decision
 
 - Use `gpui-component =0.13.0`, `gpui = { package = "gpui-pre", version = "=0.3.16" }`
   and `gpui_platform = { package = "gpui-pre-platform", version = "=0.3.16",

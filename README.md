@@ -10,7 +10,7 @@ lightweight, opt-in server metrics.
 
 ## Requirements
 
-- Rust 1.90 or newer (the pinned toolchain is in `rust-toolchain.toml`)
+- Rust 1.92 or newer (the pinned toolchain is in `rust-toolchain.toml`)
 - OpenSSH client 8.4 or newer on `PATH`
 - Linux only: GPUI build libraries — run `script/linux-deps.sh` (Debian/Ubuntu or Fedora)
 - For integration tests: `podman` or `docker`
