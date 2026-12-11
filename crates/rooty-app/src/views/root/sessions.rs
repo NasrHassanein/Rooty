@@ -123,6 +123,7 @@ impl RootView {
             profile: resolved.profile,
             theme,
             default_family: cx.theme().mono_font_family.clone(),
+            announce: t.announce_output,
             scrollback: usize::try_from(t.scrollback_lines).unwrap_or(usize::MAX),
             prefs: profiles::host_prefs(t, host),
             dark: self.state.theme.tokens().dark,
@@ -372,6 +373,8 @@ impl RootView {
                 SettingsEvent::Terminal(t) => {
                     let hosts: Vec<String> = t.hosts.keys().cloned().collect();
                     this.update_prefs(|p| p.terminal = t.clone());
+                    let on = t.announce_output;
+                    this.tabs.update(cx, |tabs, cx| tabs.set_announce(on, cx));
                     for host in hosts {
                         this.push_host_prefs(&host, cx);
                     }

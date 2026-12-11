@@ -203,6 +203,23 @@ impl Emulator {
             .collect()
     }
 
+    /// Scrollback and visible rows as text, oldest first, trailing blanks removed (line
+    /// review, FR-010d).
+    #[must_use]
+    pub fn all_text(&self) -> Vec<String> {
+        let grid = self.term.grid();
+        let history = i32::try_from(grid.history_size()).unwrap_or(i32::MAX);
+        let screen = i32::try_from(grid.screen_lines()).unwrap_or(i32::MAX);
+        (-history..screen)
+            .map(|line| {
+                let row: String = (0..grid.columns())
+                    .map(|c| grid[Point::new(Line(line), Column(c))].c)
+                    .collect();
+                row.trim_end().to_owned()
+            })
+            .collect()
+    }
+
     /// The last output as plain text (escape sequences removed), for diagnosis.
     #[must_use]
     pub fn tail_text(&self) -> String {

@@ -378,3 +378,14 @@ link-rejected-several = only one link can be opened at a time
 launch-confirm-title = Connect to { $alias }?
 launch-confirm-body = A link asks Rooty to connect to { $alias } ({ $hostname }). Connect only if you opened this link yourself.
 launch-confirm-ok = Connect
+
+## Screen reader in terminals (FR-010d).
+terminal-output-lines = { $count ->
+    [one] { $count } line of output
+   *[other] { $count } lines of output
+}
+terminal-review-start = Review mode. { $text }, line { $line } of { $total }. Arrows move, Escape ends review.
+terminal-review-line = { $text }, line { $line } of { $total }
+terminal-review-blank = blank
+terminal-review-edge = No more lines
+terminal-review-end = Review mode off

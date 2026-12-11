@@ -3,7 +3,7 @@
 //! scrollback, follows the window size, and draws the terminal element. Decisions that need
 //! the user (clipboard writes, risky pastes) and state changes go to the owner as events.
 
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use gpui::{
     App, Bounds, ClipboardItem, Context, EventEmitter, FocusHandle, Focusable,
@@ -13,11 +13,13 @@ use gpui::{
 };
 use rooty_settings::settings::{ClipboardWrite, HostTerminal, PasteWarning, Profile};
 use rooty_settings::themes::Theme;
+use rooty_terminal::core::a11y_throttle::{Announcement, Throttle};
 use rooty_terminal::core::emulator::Emulator;
 use rooty_terminal::core::keys::{KeyMode, Mods, encode};
 use rooty_terminal::core::policy::{self, Action, Paste};
 use rooty_terminal::core::pty::{Pty, Size, Spawn};
 use rooty_terminal::core::session::SessionId;
+use rooty_terminal::view::a11y::{Move, OutputLines, Review};
 use rooty_terminal::view::element::{CursorView, Metrics, cell_at, terminal};
 use rooty_terminal::view::frame;
 
@@ -35,6 +37,8 @@ const MAX_BYTES_PER_POLL: usize = 512 * 1024;
 pub enum TerminalEvent {
     /// First output of this connection attempt.
     FirstOutput,
+    /// Something for the screen reader (FR-010d).
+    Speak(Speech),
     /// Remote title set (`None` = reset).
     Title(Option<String>),
     /// `ssh` ended.
@@ -89,6 +93,8 @@ pub struct TerminalTabView {
     blink_on: bool,
     phase: Phase,
     selecting: bool,
+    /// Screen-reader state (FR-010d).
+    reader: Reader,
     poll_task: Task<()>,
     blink_task: Task<()>,
 }
@@ -116,6 +122,52 @@ pub struct Look {
     pub prefs: HostTerminal,
     /// Dark mode.
     pub dark: bool,
+    /// Read new output aloud (FR-010d).
+    pub announce: bool,
+}
+
+/// New-output announcements and line review (FR-010d).
+struct Reader {
+    throttle: Throttle,
+    out_lines: OutputLines,
+    /// Line review, while on.
+    review: Option<Review>,
+    /// Whether the terminal had focus at the last frame (output is read only then).
+    has_focus: bool,
+}
+
+/// What the screen reader should say for a terminal.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Speech {
+    /// New output (throttled).
+    Output(Announcement),
+    /// A reviewed line; `started` on the first line of a review.
+    ReviewLine {
+        /// The line ("" for blank).
+        text: String,
+        /// Line number from 1.
+        line: usize,
+        /// Lines in all.
+        total: usize,
+        /// Review just started.
+        started: bool,
+    },
+    /// Review is already at the first or last line.
+    ReviewEdge,
+    /// Review ended.
+    ReviewEnded,
+}
+
+impl Speech {
+    fn review_line(review: &Review, started: bool) -> Self {
+        let (line, total) = review.position();
+        Self::ReviewLine {
+            text: review.line().to_owned(),
+            line,
+            total,
+            started,
+        }
+    }
 }
 
 impl TerminalTabView {
@@ -143,6 +195,12 @@ impl TerminalTabView {
             blink_on: true,
             phase: Phase::Ended,
             selecting: false,
+            reader: Reader {
+                throttle: Throttle::new(setup.announce),
+                out_lines: OutputLines::default(),
+                review: None,
+                has_focus: false,
+            },
             poll_task: Task::ready(()),
             blink_task: Task::ready(()),
         };
@@ -172,7 +230,7 @@ impl TerminalTabView {
                         }
                     }
                 });
-                self.restartblink_task(cx);
+                self.restart_blink(cx);
             }
             Err(e) => {
                 tracing::warn!(error = %e, "ssh could not be started");
@@ -195,6 +253,10 @@ impl TerminalTabView {
             };
             fed += bytes.len();
             self.emu.feed(&bytes);
+            let lines = self.reader.out_lines.push(&bytes);
+            if self.reader.has_focus {
+                self.reader.throttle.on_lines(lines, Instant::now());
+            }
             changed = true;
         }
         if changed && self.phase == Phase::Starting {
@@ -218,6 +280,9 @@ impl TerminalTabView {
                 Action::Redraw => changed = true,
                 Action::Ignore => {}
             }
+        }
+        if let Some(said) = self.reader.throttle.poll(Instant::now()) {
+            cx.emit(TerminalEvent::Speak(Speech::Output(said)));
         }
         if changed {
             cx.notify();
@@ -277,7 +342,7 @@ impl TerminalTabView {
             let _ = pty.write(bytes);
             self.emu.scroll_to_bottom();
             self.emu.clear_selection();
-            self.restartblink_task(cx);
+            self.restart_blink(cx);
             cx.notify();
         }
     }
@@ -291,10 +356,64 @@ impl TerminalTabView {
     /// The text of the screen and scrollback (for line review, FR-010d).
     #[must_use]
     pub fn screen_text(&self) -> Vec<String> {
-        self.emu.screen_text()
+        self.emu.all_text()
     }
 
-    fn restartblink_task(&mut self, cx: &mut Context<Self>) {
+    /// Turns reading new output aloud on or off.
+    pub fn set_announce(&mut self, on: bool) {
+        self.reader.throttle.set_enabled(on);
+    }
+
+    /// `terminal::ReviewMode`: starts or ends line review.
+    fn toggle_review(
+        &mut self,
+        _: &act::terminal::ReviewMode,
+        _: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if self.reader.review.take().is_some() {
+            cx.emit(TerminalEvent::Speak(Speech::ReviewEnded));
+        } else {
+            let review = Review::open(self.emu.all_text());
+            cx.emit(TerminalEvent::Speak(Speech::review_line(&review, true)));
+            self.reader.review = Some(review);
+        }
+        cx.stop_propagation();
+    }
+
+    /// Review keys: arrows, Page Up/Down, Home/End move; Escape ends review. Other keys
+    /// end review and go to the session as usual.
+    fn review_key(&mut self, key: &str, cx: &mut Context<Self>) -> bool {
+        let Some(review) = self.reader.review.as_mut() else {
+            return false;
+        };
+        let to = match key {
+            "up" => Move::Up,
+            "down" => Move::Down,
+            "pageup" => Move::PageUp,
+            "pagedown" => Move::PageDown,
+            "home" => Move::Top,
+            "end" => Move::Bottom,
+            "escape" => {
+                self.reader.review = None;
+                cx.emit(TerminalEvent::Speak(Speech::ReviewEnded));
+                return true;
+            }
+            _ => {
+                self.reader.review = None;
+                return false;
+            }
+        };
+        let moved = review.go(to, usize::from(self.size.rows));
+        cx.emit(TerminalEvent::Speak(if moved {
+            Speech::review_line(review, false)
+        } else {
+            Speech::ReviewEdge
+        }));
+        true
+    }
+
+    fn restart_blink(&mut self, cx: &mut Context<Self>) {
         self.blink_on = true;
         if !self.profile.cursor_blink {
             self.blink_task = Task::ready(());
@@ -318,6 +437,10 @@ impl TerminalTabView {
 
     fn on_key(&mut self, event: &KeyDownEvent, _window: &mut Window, cx: &mut Context<Self>) {
         let k = &event.keystroke;
+        if self.review_key(&k.key, cx) {
+            cx.stop_propagation();
+            return;
+        }
         if !self.is_running() {
             if k.key == "enter" && !k.modifiers.platform && !k.modifiers.control {
                 cx.emit(TerminalEvent::ReconnectRequested);
@@ -447,6 +570,7 @@ impl Render for TerminalTabView {
             self.profile.cursor_blink,
         );
         let focused = self.focus.is_focused(window);
+        self.reader.has_focus = focused;
         let cursor = CursorView {
             visible: !focused || self.blink_on || !self.profile.cursor_blink,
             focused,
@@ -468,6 +592,7 @@ impl Render for TerminalTabView {
             .on_key_down(cx.listener(Self::on_key))
             .on_action(cx.listener(Self::copy))
             .on_action(cx.listener(Self::paste))
+            .on_action(cx.listener(Self::toggle_review))
             .on_scroll(cx.listener(Self::on_scroll))
             .on_mouse_down(MouseButton::Left, cx.listener(Self::on_mouse_down))
             .on_mouse_move(cx.listener(Self::on_mouse_move))

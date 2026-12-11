@@ -16,6 +16,7 @@ use gpui::{
     prelude::FluentBuilder as _,
 };
 use gpui_component::button::{Button, ButtonVariants as _};
+use gpui_component::live_region::LiveRegion;
 use gpui_component::{ActiveTheme as _, Sizable as _};
 use rooty_inventory::Host;
 use rooty_settings::history::{EndReason, RecordId};
@@ -31,7 +32,9 @@ use crate::i18n::I18n;
 use crate::sessions::{SAVE_OFFER_AFTER, Services};
 use crate::tabs::{Close, Tabs};
 use crate::views::dialogs::{self, Choice};
+use crate::views::terminal_tab::Speech;
 use crate::views::terminal_tab::{Look, TerminalEvent, TerminalTabView};
+use rooty_terminal::core::a11y_throttle::Announcement;
 
 /// How often typed secrets are checked for the save offer.
 const SAVE_CHECK: Duration = Duration::from_secs(1);
@@ -120,6 +123,8 @@ pub struct TabsView {
     i18n: Rc<I18n>,
     bar_focus: FocusHandle,
     terminal_focus: FocusHandle,
+    /// The screen reader's latest text (FR-010d).
+    spoken: String,
     _save_check: Task<()>,
 }
 
@@ -150,6 +155,7 @@ impl TabsView {
             i18n,
             bar_focus,
             terminal_focus,
+            spoken: String::new(),
             _save_check: save_check,
         }
     }
@@ -289,6 +295,15 @@ impl TabsView {
             TerminalEvent::FirstOutput => {
                 if let Some(t) = self.model.get_mut(id) {
                     t.session.on_output();
+                }
+                if self.model.active() == Some(id) {
+                    self.spoken = self.tab_announcement(id);
+                }
+            }
+            TerminalEvent::Speak(speech) => {
+                if self.model.active() == Some(id) {
+                    self.spoken = self.speech_text(speech);
+                    cx.notify();
                 }
             }
             TerminalEvent::Title(title) => {
@@ -629,6 +644,7 @@ impl TabsView {
         if let Some(live) = self.live.get(&id) {
             window.focus(&live.view.focus_handle(cx), cx);
         }
+        self.spoken = self.tab_announcement(id);
         cx.emit(TabsEvent::LayoutChanged);
         cx.notify();
     }
@@ -641,9 +657,67 @@ impl TabsView {
         cx.notify();
     }
 
-    fn focus_active(&self, window: &mut Window, cx: &mut Context<Self>) {
+    fn focus_active(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if let Some(f) = self.active_terminal_focus(cx) {
             window.focus(&f, cx);
+        }
+        if let Some(id) = self.model.active() {
+            self.spoken = self.tab_announcement(id);
+        }
+    }
+
+    /// "host, state" for the screen reader, as the tab's own label says it.
+    fn tab_announcement(&self, id: SessionId) -> String {
+        let (title, markers) = self.tab_label(id);
+        let state = markers
+            .first()
+            .cloned()
+            .unwrap_or_else(|| self.i18n.tr("tab-state-connected", &[]));
+        self.i18n
+            .tr_text("tab-label", &[("host", title), ("state", state)])
+    }
+
+    fn speech_text(&self, speech: &Speech) -> String {
+        let i18n = &self.i18n;
+        match speech {
+            Speech::Output(Announcement::Lines(lines)) => lines.join("\n"),
+            Speech::Output(Announcement::Summary(n)) => {
+                i18n.tr("terminal-output-lines", &[("count", (*n).into())])
+            }
+            Speech::ReviewLine {
+                text,
+                line,
+                total,
+                started,
+            } => {
+                let text = if text.trim().is_empty() {
+                    i18n.tr("terminal-review-blank", &[])
+                } else {
+                    text.clone()
+                };
+                let id = if *started {
+                    "terminal-review-start"
+                } else {
+                    "terminal-review-line"
+                };
+                i18n.tr(
+                    id,
+                    &[
+                        ("text", text.into()),
+                        ("line", (*line).into()),
+                        ("total", (*total).into()),
+                    ],
+                )
+            }
+            Speech::ReviewEdge => i18n.tr("terminal-review-edge", &[]),
+            Speech::ReviewEnded => i18n.tr("terminal-review-end", &[]),
+        }
+    }
+
+    /// Turns reading new output aloud on or off in every tab.
+    pub fn set_announce(&mut self, on: bool, cx: &mut Context<Self>) {
+        for live in self.live.values() {
+            live.view.update(cx, |v, _| v.set_announce(on));
         }
     }
 
@@ -862,6 +936,17 @@ impl Render for TabsView {
             .flex_col()
             .when(visible, |d| d.flex_1().min_h_0())
             .child(self.tab_bar(cx))
+            .child(
+                // Read by screen readers, not shown.
+                div()
+                    .absolute()
+                    .size_0()
+                    .overflow_hidden()
+                    .child(LiveRegion::new(
+                        "terminal-speech",
+                        SharedString::from(self.spoken.clone()),
+                    )),
+            )
             .children(banner)
             .child(
                 div()
