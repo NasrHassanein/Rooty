@@ -83,7 +83,7 @@ description: "Task list for Rooty Desktop SSH Client"
 - [X] T039 Implement the notice registry and notice area view in `crates/rooty-app/src/notices.rs` and `crates/rooty-app/src/views/notice_area.rs` (FR-034; data-model.md `Notice.kind`, `Notice.severity`, `Notice.dismissible`, `Notice.content`, `Notice.revision`, `Notice.created_at`, `Notice.dismissed`)
 - [X] T040 Implement the save monitor that collects dirty stores, raises/clears the "Could not save a Rooty file" notice, and retries on change and every 5 minutes in `crates/rooty-app/src/save_monitor.rs` (FR-035; research R31)
 - [X] T041 Implement focus cycling and `hosts::Focus` in `crates/rooty-app/src/focus.rs` (FR-010a; contracts/keyboard-shortcuts.md)
-- [ ] T042 [P] Implement OS appearance, accent color, and high-contrast reading per platform, listening for OS change notifications (never polling) in `crates/rooty-app/src/os_appearance.rs` (FR-010e; research R19)
+- [X] T042 [P] Implement OS appearance, accent color, and high-contrast reading per platform, listening for OS change notifications (never polling) in `crates/rooty-app/src/os_appearance.rs` (FR-010e; research R19)
 - [X] T043 Implement light/dark/system mode, accent palette, high-contrast precedence, and contrast-checked design tokens, re-applied in the next frame after an OS change (≤ 1 s) in `crates/rooty-app/src/theme.rs` (FR-010b, FR-010e)
 
 **Checkpoint**: Foundation ready — user stories can start (US1 and US2 in parallel)
