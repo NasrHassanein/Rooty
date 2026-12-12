@@ -181,7 +181,7 @@ fn the_probe_writes_nothing_on_the_host() {
                 "rooty-target",
                 "sh",
                 "-c",
-                &format!("ls -la --time-style=full-iso {path} | md5sum"),
+                &format!("find {path} -type f -printf '%p %s %T@\\n' | sort | md5sum"),
             ])
             .output()
             .unwrap();
