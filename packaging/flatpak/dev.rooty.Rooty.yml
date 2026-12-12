@@ -4,7 +4,6 @@ app-id: dev.rooty.Rooty
 runtime: org.freedesktop.Platform
 runtime-version: "25.08"
 sdk: org.freedesktop.Sdk
-sdk-extensions: [org.freedesktop.Sdk.Extension.rust-stable]
 command: rooty-app
 finish-args:
   - --talk-name=org.freedesktop.Flatpak
@@ -18,14 +17,19 @@ finish-args:
   - --socket=fallback-x11
   - --device=dri
   - --share=network
+# The SDK's Rust is older than the MSRV, so the toolchain named in rust-toolchain.toml is
+# installed with rustup during the build (needs the build network; Flathub will need another way).
 build-options:
-  append-path: /usr/lib/sdk/rust-stable/bin
   build-args: [--share=network]
+  env:
+    RUSTUP_HOME: /run/build/rooty/.rustup
+    CARGO_HOME: /run/build/rooty/.cargo
 modules:
   - name: rooty
     buildsystem: simple
     build-commands:
-      - cargo build --release --locked -p rooty-app --features distro-package
+      - curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain none
+      - /run/build/rooty/.cargo/bin/cargo build --release --locked -p rooty-app --features distro-package
       - install -Dm755 target/release/rooty-app /app/bin/rooty-app
       - install -Dm644 packaging/linux/dev.rooty.Rooty.desktop /app/share/applications/dev.rooty.Rooty.desktop
       - install -Dm644 packaging/linux/dev.rooty.Rooty.metainfo.xml /app/share/metainfo/dev.rooty.Rooty.metainfo.xml
