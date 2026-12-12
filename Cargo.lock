@@ -6186,6 +6186,7 @@ dependencies = [
  "objc2-foundation 0.3.2",
  "rooty-fsutil",
  "rooty-inventory",
+ "rooty-metrics",
  "rooty-settings",
  "rooty-ssh",
  "rooty-sshconfig",

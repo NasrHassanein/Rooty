@@ -21,6 +21,7 @@ rooty-settings.workspace = true
 rooty-sshconfig.workspace = true
 rooty-inventory.workspace = true
 rooty-ssh.workspace = true
+rooty-metrics.workspace = true
 rooty-terminal.workspace = true
 url.workspace = true
 notify-debouncer-full.workspace = true
@@ -49,12 +50,12 @@ zbus.workspace = true
 
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2.workspace = true
-objc2-foundation = { workspace = true, features = ["NSNotification", "NSOperation", "NSString", "NSObject", "block2"] }
+objc2-foundation = { workspace = true, features = ["NSNotification", "NSOperation", "NSString", "NSObject", "NSProcessInfo", "block2"] }
 objc2-app-kit = { workspace = true, features = ["NSColor", "NSColorSpace", "NSWorkspace", "NSAccessibility", "objc2-core-foundation"] }
 block2.workspace = true
 
 [target.'cfg(windows)'.dependencies]
-windows = { workspace = true, features = ["Foundation", "UI", "UI_ViewManagement"] }
+windows = { workspace = true, features = ["Foundation", "UI", "UI_ViewManagement", "Win32_System_Power"] }
 
 [dev-dependencies]
 interprocess.workspace = true
