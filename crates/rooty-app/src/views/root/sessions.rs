@@ -365,9 +365,18 @@ impl RootView {
             themes_dir: self.state.paths.config.join("themes"),
             keymap: self.state.keymap.clone(),
             crash_reports: crate::crash::may_collect(self.state.prefs.crash_reports),
+            general: crate::settings_general::General::from_settings(&self.state.prefs),
+            general_env: crate::settings_general::Env {
+                tray: crate::tray::Support::detect(
+                    cfg!(target_os = "linux"),
+                    !cfg!(target_os = "linux") || crate::tray::linux_has_status_notifier_host(),
+                ),
+                updates: self.state.updates,
+                appimage: self.link_locations().appimage.is_some(),
+            },
             i18n: Rc::clone(&self.state.i18n),
         };
-        let view = cx.new(|cx| SettingsView::new(setup, Page::Terminal, window, cx));
+        let view = cx.new(|cx| SettingsView::new(setup, Page::General, window, cx));
         let sub = cx.subscribe_in(
             &view,
             window,
@@ -381,6 +390,7 @@ impl RootView {
                         this.push_host_prefs(&host, cx);
                     }
                 }
+                SettingsEvent::General(g) => this.apply_general(*g, cx),
                 SettingsEvent::ThemesChanged => this.reload_themes(),
                 SettingsEvent::Keymap(k) => this.set_keymap(k.clone(), cx),
                 SettingsEvent::CrashReports(on) => {
@@ -405,5 +415,36 @@ impl RootView {
             tracing::warn!(theme = %slug, error = ?e, "imported theme skipped");
         }
         self.themes = lib;
+    }
+}
+
+impl RootView {
+    /// The General page changed: store it, restyle, and register or remove the link handler.
+    fn apply_general(&mut self, g: crate::settings_general::General, cx: &mut Context<Self>) {
+        let before = self.state.prefs.link_handler;
+        self.update_prefs(|p| g.write_to(p));
+        let prefs = &self.state.prefs;
+        if self
+            .state
+            .theme
+            .settings_changed(prefs.appearance_mode, &prefs.accent)
+        {
+            crate::views::theme::apply(self.state.theme.tokens(), cx);
+        }
+        if g.link_handler != before {
+            let (on, loc) = (g.link_handler, self.link_locations());
+            cx.background_spawn(async move {
+                let result = if on {
+                    crate::link_registration::register(&loc, &crate::link_registration::XdgMime)
+                } else {
+                    crate::link_registration::unregister(&loc, &crate::link_registration::XdgMime)
+                };
+                if let Err(e) = result {
+                    tracing::warn!(error = %e, registered = on, "rooty:// link handler change failed");
+                }
+            })
+            .detach();
+        }
+        cx.notify();
     }
 }

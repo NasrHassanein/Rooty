@@ -24,6 +24,8 @@ use crate::sessions::Services;
 /// The pages.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Page {
+    /// Appearance, closing, updates, logging.
+    General,
     /// Terminal appearance and behavior.
     Terminal,
     /// Saved credentials.
@@ -43,6 +45,8 @@ pub enum SettingsEvent {
     ThemesChanged,
     /// New shortcut overrides (store, save, bind the keys again).
     Keymap(rooty_settings::keymap::Keymap),
+    /// The General page changed.
+    General(crate::settings_general::General),
     /// Crash reporting was switched.
     CrashReports(bool),
     /// The user asked for Reset Rooty… (the owner confirms and carries it out).
@@ -74,6 +78,10 @@ pub struct SettingsSetup {
     pub keymap: rooty_settings::keymap::Keymap,
     /// Crash reporting is on.
     pub crash_reports: bool,
+    /// The General page's values.
+    pub general: crate::settings_general::General,
+    /// What the General page needs to know about this machine.
+    pub general_env: crate::settings_general::Env,
     /// Texts.
     pub i18n: Rc<I18n>,
 }
@@ -99,6 +107,8 @@ pub struct SettingsView {
     pub(in crate::views) keymap_editing: Option<&'static str>,
     pub(in crate::views) keymap_note: Option<String>,
     pub(in crate::views) crash_reports: bool,
+    pub(in crate::views) general: crate::settings_general::General,
+    pub(in crate::views) general_env: crate::settings_general::Env,
     _inputs: Vec<Subscription>,
 }
 
@@ -172,6 +182,8 @@ impl SettingsView {
             keymap_editing: None,
             keymap_note: None,
             crash_reports: setup.crash_reports,
+            general: setup.general,
+            general_env: setup.general_env,
             _inputs: inputs,
         };
         me.sync_inputs(window, cx);
@@ -230,6 +242,7 @@ impl SettingsView {
             .w(px(180.))
             .flex_shrink_0();
         for (page, id) in [
+            (Page::General, "settings-page-general"),
             (Page::Terminal, "settings-page-terminal"),
             (Page::Credentials, "settings-page-credentials"),
             (Page::Keymap, "settings-page-keymap"),
@@ -255,6 +268,7 @@ impl Render for SettingsView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let theme = cx.theme().clone();
         let content = match self.page {
+            Page::General => self.general_page(cx).into_any_element(),
             Page::Terminal => self.terminal_page(window, cx).into_any_element(),
             Page::Credentials => self.credentials_page(cx).into_any_element(),
             Page::Keymap => self.keymap_page(cx).into_any_element(),

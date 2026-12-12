@@ -589,3 +589,26 @@ tray-health-down = Rooty: some hosts are unreachable
 tray-open = Open Rooty
 tray-quit = Quit Rooty
 tray-unsupported = This desktop has no system tray, so closing the window always quits Rooty.
+
+## General settings (FR-007a, FR-010e, FR-017c, FR-028b, FR-029, FR-033a)
+settings-page-general = General
+settings-on = On
+settings-off = Off
+settings-appearance = Appearance
+settings-appearance-system = Follow the system
+settings-appearance-light = Light
+settings-appearance-dark = Dark
+settings-close = When the window is closed
+settings-close-quit = Quit Rooty
+settings-close-tray = Keep running in the tray
+settings-restore = Open tabs at start
+settings-restore-ask = Offer to reopen them
+settings-restore-never = Start empty
+settings-updates = Automatic updates
+settings-updates-managed = Managed by your administrator.
+settings-updates-package = Updates come from your system's package manager.
+settings-updates-flathub = Updates come from Flathub.
+settings-log = Log detail
+settings-log-info = Normal
+settings-log-debug = Debug
+settings-links = Open rooty:// links with Rooty

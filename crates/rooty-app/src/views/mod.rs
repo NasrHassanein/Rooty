@@ -16,6 +16,7 @@ pub mod root;
 pub mod settings;
 pub mod settings_credentials;
 pub mod settings_data;
+pub mod settings_general;
 pub mod settings_keymap;
 pub mod settings_terminal;
 pub mod status_area;

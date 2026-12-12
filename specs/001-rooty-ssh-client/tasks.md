@@ -260,7 +260,7 @@ description: "Task list for Rooty Desktop SSH Client"
 - [X] T139 [P] [US5] Tests for Reset (exact deletion list, credentials only when ticked, AppImage link registration removed, `~/.ssh` byte-identical, first-run state) in `crates/rooty-app/tests/reset.rs` (FR-036)
 - [X] T140 [P] [US5] Tests for crash-report consent and field allow-list/redaction in `crates/rooty-app/tests/crash.rs` (FR-030, FR-031)
 - [X] T141 [P] [US5] View-model tests for the tray (health indicator, close-to-tray, unsupported Linux tray explanation, quit confirmation) in `crates/rooty-app/tests/tray.rs` (FR-017c)
-- [ ] T142 [P] [US5] View-model tests for the Keyboard Shortcuts page and the settings screen (conflict warning, always-bound actions locked, managed-by-administrator state, AppImage link-handler toggle, Reset entry) in `crates/rooty-app/tests/{settings_keymap,settings}.rs` (FR-010f, FR-028b, FR-033a, FR-036)
+- [X] T142 [P] [US5] View-model tests for the Keyboard Shortcuts page and the settings screen (conflict warning, always-bound actions locked, managed-by-administrator state, AppImage link-handler toggle, Reset entry) in `crates/rooty-app/tests/{settings_keymap,settings}.rs` (FR-010f, FR-028b, FR-033a, FR-036)
 
 ### Implementation for User Story 5
 
@@ -271,7 +271,7 @@ description: "Task list for Rooty Desktop SSH Client"
 - [X] T147 [P] [US5] Implement opt-in crash reporting in `crates/rooty-app/src/crash.rs` (FR-030, FR-031)
 - [X] T148 [P] [US5] Implement keymap storage, validation, import/export, and presets in `crates/rooty-settings/src/keymap.rs` (FR-010f; data-model.md `Keymap.preset`, `Keymap.bindings`)
 - [X] T149 [US5] Implement the Keyboard Shortcuts settings page in `crates/rooty-app/src/views/settings_keymap.rs` (FR-010f)
-- [ ] T150 [US5] Implement the settings screen sections (general, appearance, metrics, updates incl. managed state, diagnostics, AppImage link handler, Reset) in `crates/rooty-app/src/views/settings.rs` (FR-007a, FR-010e, FR-017c, FR-024a, FR-028b, FR-029, FR-031, FR-033a; data-model.md `AppSettings.link_handler`)
+- [X] T150 [US5] Implement the settings screen sections (general, appearance, metrics, updates incl. managed state, diagnostics, AppImage link handler, Reset) in `crates/rooty-app/src/views/settings.rs` (FR-007a, FR-010e, FR-017c, FR-024a, FR-028b, FR-029, FR-031, FR-033a; data-model.md `AppSettings.link_handler`)
 - [X] T151 [US5] Implement "Reset Rooty…" in `crates/rooty-app/src/reset.rs` (FR-036)
 - [ ] T152 [P] [US5] Package the per-user Windows MSI with launcher layout, optional data removal on uninstall, and `rooty://` registration in `packaging/windows/` (FR-026, FR-033a, FR-036)
 - [ ] T153 [P] [US5] Package the macOS universal app, notarized DMG, and URL scheme in `packaging/macos/` (FR-026, FR-033a)

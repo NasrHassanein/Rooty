@@ -207,7 +207,7 @@ impl RootView {
         me
     }
 
-    fn link_locations(&self) -> Locations {
+    pub(super) fn link_locations(&self) -> Locations {
         Locations::current(&self.home, &self.state.paths.state)
     }
 
@@ -301,7 +301,7 @@ impl RootView {
     }
 
     /// Changes preferences and saves them if anything changed.
-    fn update_prefs(&mut self, change: impl FnOnce(&mut rooty_settings::AppSettings)) {
+    pub(super) fn update_prefs(&mut self, change: impl FnOnce(&mut rooty_settings::AppSettings)) {
         let state = &mut self.state;
         rooty_settings::view_state::update_settings(&mut state.settings, &mut state.prefs, change);
         crate::crash::set_enabled(state.prefs.crash_reports);
