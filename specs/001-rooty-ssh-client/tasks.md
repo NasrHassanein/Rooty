@@ -292,7 +292,7 @@ description: "Task list for Rooty Desktop SSH Client"
 - [X] T161 [P] i18n audit: no hard-coded user-facing strings in `crates/rooty-app/src/`; complete `crates/rooty-app/locales/en-US/rooty.ftl` (FR-010c)
 - [ ] T162 [P] Security review against `specs/001-rooty-ssh-client/checklists/security.md`; write `docs/adr/0012-threat-model.md`
 - [ ] T163 Run quickstart S1–S7 on every platform and package and record results in `docs/release-validation.md` (SC-007)
-- [ ] T164 [P] Finalize `README.md`, `CHANGELOG.md`, and `docs/adr/` (Constitution VII)
+- [X] T164 [P] Finalize `README.md`, `CHANGELOG.md`, and `docs/adr/` (Constitution VII)
 
 ---
 

@@ -7,6 +7,9 @@ license.workspace = true
 publish.workspace = true
 
 [dependencies]
+rooty-inventory = { path = "../crates/rooty-inventory" }
+rooty-settings = { path = "../crates/rooty-settings" }
+rooty-sshconfig = { path = "../crates/rooty-sshconfig" }
 
 [lints]
 workspace = true
