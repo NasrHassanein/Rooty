@@ -113,7 +113,7 @@ fn main() -> ExitCode {
 /// Windows launcher and the package managers do their own.
 fn early_update_guard(paths: &Paths, install: InstallKind) {
     use rooty_app::update_guard::{Start, begin_watchdog, guard_start, restore_and_relaunch};
-    if install != InstallKind::Standalone || cfg!(windows) {
+    if install != InstallKind::Standalone || cfg!(windows) || cfg!(feature = "distro-package") {
         return;
     }
     let version = env!("CARGO_PKG_VERSION");

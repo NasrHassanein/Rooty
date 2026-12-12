@@ -1,0 +1,35 @@
+# Flatpak (research R29). Build network is enabled for the CI check; Flathub needs offline
+# builds from generated cargo sources, which is still to do (T155).
+app-id: dev.rooty.Rooty
+runtime: org.freedesktop.Platform
+runtime-version: "25.08"
+sdk: org.freedesktop.Sdk
+sdk-extensions: [org.freedesktop.Sdk.Extension.rust-stable]
+command: rooty-app
+finish-args:
+  - --talk-name=org.freedesktop.Flatpak
+  - --filesystem=~/.ssh
+  - --socket=ssh-auth
+  - --talk-name=org.freedesktop.secrets
+  - --talk-name=org.kde.StatusNotifierWatcher
+  - --system-talk-name=org.freedesktop.UPower
+  - --system-talk-name=net.hadess.PowerProfiles
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  - --share=network
+build-options:
+  append-path: /usr/lib/sdk/rust-stable/bin
+  build-args: [--share=network]
+modules:
+  - name: rooty
+    buildsystem: simple
+    build-commands:
+      - cargo build --release --locked -p rooty-app --features distro-package
+      - install -Dm755 target/release/rooty-app /app/bin/rooty-app
+      - install -Dm644 packaging/linux/dev.rooty.Rooty.desktop /app/share/applications/dev.rooty.Rooty.desktop
+      - install -Dm644 packaging/linux/dev.rooty.Rooty.metainfo.xml /app/share/metainfo/dev.rooty.Rooty.metainfo.xml
+    sources:
+      - type: dir
+        path: ../..
+        skip: [target, .git, spikes]
