@@ -253,8 +253,8 @@ description: "Task list for Rooty Desktop SSH Client"
 
 ### Tests for User Story 5 (write first) ⚠️
 
-- [ ] T135 [P] [US5] Contract tests for the update manifest (signature, artifact hash, rotation sequence replay rejection, revoked keys, reinstall notice, skipped versions) in `crates/rooty-app/tests/update_contract.rs` (contracts/update-manifest.md; FR-028, FR-028c, FR-028d)
-- [ ] T136 [P] [US5] Tests for start-failure detection and rollback (crash, 60 s watchdog, user quit not counted, two in a row) and opt-out/admin policy/distro-package precedence in `crates/rooty-app/tests/update_rollback.rs` (FR-028a, FR-028b)
+- [X] T135 [P] [US5] Contract tests for the update manifest (signature, artifact hash, rotation sequence replay rejection, revoked keys, reinstall notice, skipped versions) in `crates/rooty-app/tests/update_contract.rs` (contracts/update-manifest.md; FR-028, FR-028c, FR-028d)
+- [X] T136 [P] [US5] Tests for start-failure detection and rollback (crash, 60 s watchdog, user quit not counted, two in a row) and opt-out/admin policy/distro-package precedence in `crates/rooty-app/tests/update_rollback.rs` (FR-028a, FR-028b)
 - [ ] T137 [P] [US5] Tests for the Windows launcher (version switch, counter, rollback to previous folder) in `crates/rooty-launcher/tests/launcher.rs` (FR-028a; research R13)
 - [X] T138 [P] [US5] Keymap tests (validation, always-bound actions, duplicates warning, import skip report, export round-trip, presets) in `crates/rooty-settings/tests/keymap.rs` (contracts/keyboard-shortcuts.md; FR-010f)
 - [X] T139 [P] [US5] Tests for Reset (exact deletion list, credentials only when ticked, AppImage link registration removed, `~/.ssh` byte-identical, first-run state) in `crates/rooty-app/tests/reset.rs` (FR-036)

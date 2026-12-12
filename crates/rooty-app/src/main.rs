@@ -44,8 +44,6 @@ fn main() -> ExitCode {
     };
     let rejected_link = launch.rejected_link;
     let request = launch.request;
-    update_guard_hook();
-
     let i18n = I18n::for_os().or_else(|_| I18n::new(None));
     let Ok(i18n) = i18n else {
         return ExitCode::FAILURE;
@@ -91,6 +89,12 @@ fn main() -> ExitCode {
         }
     };
 
+    let install = if in_flatpak() {
+        InstallKind::Flatpak
+    } else {
+        InstallKind::Standalone
+    };
+    early_update_guard(&paths, install);
     run_ui(
         paths,
         i18n,
@@ -104,9 +108,24 @@ fn main() -> ExitCode {
     ExitCode::SUCCESS
 }
 
-/// Hook for the early update guard (T145): runs before anything else that could fail after an
-/// update, so a broken update can be rolled back.
-const fn update_guard_hook() {}
+/// The early update guard (FR-028a): counts this start before any UI exists, rolls back after
+/// two failed starts, and starts the 60-second watchdog. `AppImage` and macOS only; the
+/// Windows launcher and the package managers do their own.
+fn early_update_guard(paths: &Paths, install: InstallKind) {
+    use rooty_app::update_guard::{Start, begin_watchdog, guard_start, restore_and_relaunch};
+    if install != InstallKind::Standalone || cfg!(windows) {
+        return;
+    }
+    let version = env!("CARGO_PKG_VERSION");
+    let (start, saved) = guard_start(&paths.data, version, SystemTime::now());
+    if let Err(e) = saved {
+        tracing::warn!(error = %e, "could not save the start count");
+    }
+    if let Start::Rollback { restore, .. } = start {
+        restore_and_relaunch(&paths.data, &restore);
+    }
+    begin_watchdog(paths.data.clone(), version);
+}
 
 fn init_logging(paths: &Paths) -> LevelSwitch {
     let level = LevelSwitch::default();
@@ -136,6 +155,7 @@ fn run_ui(paths: Paths, i18n: I18n, level: LevelSwitch, launched: Launched) {
     } else {
         InstallKind::Standalone
     };
+    let data_dir = paths.data.clone();
     gpui_platform::application().run(move |cx: &mut App| {
         gpui_component::init(cx);
         let os = OsAppearance {
@@ -176,8 +196,11 @@ fn run_ui(paths: Paths, i18n: I18n, level: LevelSwitch, launched: Launched) {
                 cx.new(|cx| Root::new(view, window, cx))
             },
         );
+        let data_dir = data_dir.clone();
         cx.spawn(async move |cx| match window.await {
             Ok(handle) => {
+                // The window is up and the settings are loaded: this start succeeded.
+                rooty_app::update_guard::mark_success(&data_dir, SystemTime::now());
                 if let Some(rx) = requests {
                     cx.update(|cx| listen_for_launches(handle, rx, cx));
                 }

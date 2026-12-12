@@ -1,0 +1,18 @@
+{
+  "artifacts": {
+    "linux-x86_64": {
+      "sha256": "0ccc0607d47e06f77c5c20c44e5b4e1e6e9c0b757e1bdf684b260286101bf138",
+      "signature": "untrusted comment: rooty test fixture\nRURGZ3bVOI+LxdRR34WTYkLf17FvMfsMy31EQYDHAjAR+Z+t7tXLxbkDX6cdRBI/O5h6lVL/nqwpp1/QWy6+8WWQU1wtfiKsCQ0=\ntrusted comment: rooty test\n4vDlPR9ILoHoJ1OJaIsoDiValKId4klzoxvRf+4sfFnh2ACaNO26/i7Ia9eQ0tuxPkQKke2eK+cz/8sICpSiBg==\n",
+      "url": "https://example.invalid/Rooty-1.2.0.AppImage"
+    }
+  },
+  "min_supported_from": "1.0.0",
+  "notice": {
+    "download_url": "https://example.invalid/download",
+    "kind": "reinstall_required",
+    "message_id": "update-reinstall"
+  },
+  "released_at": "2027-01-15T12:00:00Z",
+  "schema_version": 1,
+  "version": "1.2.0"
+}

@@ -1,0 +1,13 @@
+{
+  "artifacts": {
+    "linux-x86_64": {
+      "sha256": "0ccc0607d47e06f77c5c20c44e5b4e1e6e9c0b757e1bdf684b260286101bf138",
+      "signature": "untrusted comment: rooty test fixture\nRURGZ3bVOI+LxdOZhYTzC74sUnciqRajNCt7FGkY7RA3VK1LJd3xg+Aj9Ha0BLEzzb4hKfZFTyIip6LjH+PvfAanypuL+mGcYAI=\ntrusted comment: rooty test\nFwvfhuZFpMrA6KfiUVkUg5k20cMe0zpYJsGdqIUKWY+d/Eqd5o7BpsdKlPeeEuM2n9H8VLfEXgF5/xqy2g1BBA==\n",
+      "url": "https://example.invalid/Rooty-1.0.0.AppImage"
+    }
+  },
+  "min_supported_from": "1.0.0",
+  "released_at": "2027-01-15T12:00:00Z",
+  "schema_version": 1,
+  "version": "1.0.0"
+}

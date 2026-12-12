@@ -1,0 +1,20 @@
+{
+  "artifacts": {
+    "linux-x86_64": {
+      "sha256": "0ccc0607d47e06f77c5c20c44e5b4e1e6e9c0b757e1bdf684b260286101bf138",
+      "signature": "untrusted comment: rooty test fixture\nRUSFSQCQeyNzBBMK0Q1Q0W1f4fRtdEWAmi/bCg7eVC+oRr6DXPdTAQbINkydK6xfT2/a0SE18P3DyBSYhbBpgMvE/OhDIwVOyQk=\ntrusted comment: rooty test\nGiUvWH9qr9DqhGaJ7uimBswUiiwkyE6HVS7571p7AWbFkox9SbAmj7VPn+5HJbQwgAsk3zTSz+TOzJ1apbtDBg==\n",
+      "url": "https://example.invalid/Rooty-1.3.0.AppImage"
+    }
+  },
+  "key_rotation": {
+    "new_current_key": "RWSFSQCQeyNzBDE6QK3w1V9CCodY8jhXeYHUTLX+60iX1qWNde/KfU1A",
+    "revoke": [
+      "466776d5388f8bc5"
+    ],
+    "sequence": 3
+  },
+  "min_supported_from": "1.0.0",
+  "released_at": "2027-01-15T12:00:00Z",
+  "schema_version": 1,
+  "version": "1.3.0"
+}
