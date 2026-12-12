@@ -138,7 +138,7 @@ pub fn app_folder(root: &Path, version: &str) -> PathBuf {
 /// The program to start for a version.
 #[must_use]
 pub fn app_exe(root: &Path, version: &str) -> PathBuf {
-    app_folder(root, version).join("rooty-app.exe")
+    app_folder(root, version).join("rooty.exe")
 }
 
 /// Reads `launcher.toml` in `root`.
