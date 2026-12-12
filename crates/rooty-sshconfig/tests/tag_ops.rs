@@ -143,7 +143,7 @@ fn a_failure_partway_restores_files_rooty_wrote() {
         panic!("{err:?}")
     };
     assert_eq!(path, f.files[2]);
-    assert!(matches!(error, FsError::ReadOnly(_)));
+    assert!(matches!(*error, FsError::ReadOnly(_)));
     assert_eq!(restored, [f.files[0].clone(), f.files[1].clone()]);
     assert_eq!(needs_review.len(), 0);
     assert_eq!(f.read(0), A);

@@ -74,8 +74,8 @@ pub enum TagOpError {
     Failed {
         /// The file that could not be written.
         path: PathBuf,
-        /// Why.
-        error: FsError,
+        /// Why (boxed to keep the error type small).
+        error: Box<FsError>,
         /// Files put back from their backups.
         restored: Vec<PathBuf>,
         /// Files left as they are, for the "Files need review" notice.
@@ -164,7 +164,7 @@ pub fn write_all(
                 let (restored, needs_review) = roll_back(&done);
                 return Err(TagOpError::Failed {
                     path: w.path.clone(),
-                    error,
+                    error: Box::new(error),
                     restored,
                     needs_review,
                 });
