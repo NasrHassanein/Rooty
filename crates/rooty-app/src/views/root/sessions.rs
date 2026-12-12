@@ -363,6 +363,7 @@ impl RootView {
             services: self.services.clone(),
             aliases,
             themes_dir: self.state.paths.config.join("themes"),
+            keymap: self.state.keymap.clone(),
             i18n: Rc::clone(&self.state.i18n),
         };
         let view = cx.new(|cx| SettingsView::new(setup, Page::Terminal, window, cx));
@@ -380,6 +381,7 @@ impl RootView {
                     }
                 }
                 SettingsEvent::ThemesChanged => this.reload_themes(),
+                SettingsEvent::Keymap(k) => this.set_keymap(k.clone(), cx),
             },
         );
         settings::open(view.clone(), &self.state.i18n, window, cx);

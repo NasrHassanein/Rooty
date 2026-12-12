@@ -39,6 +39,10 @@ pub struct AppState {
     pub updates: UpdatesState,
     /// Connection history (FR-017i).
     pub history: HistoryStore,
+    /// `keymap.toml` as stored.
+    pub keymap_store: Store,
+    /// The user's shortcut overrides (FR-010f).
+    pub keymap: rooty_settings::keymap::Keymap,
 }
 
 impl AppState {
@@ -86,7 +90,21 @@ impl AppState {
         let theme = ThemeController::new(prefs.appearance_mode, &prefs.accent, os);
         let updates = UpdatesState::resolve(prefs.updates_enabled, policy, install);
         let history = HistoryStore::load(&paths.state, now);
+        let keymap_file = VersionedFile::new(
+            paths.config.join(rooty_settings::keymap::FILE_NAME),
+            rooty_settings::keymap::SCHEMA_VERSION,
+        );
+        let (keymap_store, _) = Store::open(keymap_file, now, |_, _| {});
+        let (keymap, skipped) = rooty_settings::keymap::Keymap::from_table(
+            &crate::actions::known(),
+            keymap_store.table(),
+        );
+        for s in &skipped {
+            tracing::warn!(action = %s.action, "keymap entry ignored");
+        }
         Self {
+            keymap_store,
+            keymap,
             history,
             paths,
             settings,

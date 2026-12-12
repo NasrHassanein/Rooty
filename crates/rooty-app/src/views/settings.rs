@@ -28,6 +28,8 @@ pub enum Page {
     Terminal,
     /// Saved credentials.
     Credentials,
+    /// Keyboard shortcuts.
+    Keymap,
 }
 
 /// What the root view must apply.
@@ -37,6 +39,8 @@ pub enum SettingsEvent {
     Terminal(TerminalSettings),
     /// A theme was imported (reload the theme library).
     ThemesChanged,
+    /// New shortcut overrides (store, save, bind the keys again).
+    Keymap(rooty_settings::keymap::Keymap),
 }
 
 /// A status or error line under the page.
@@ -60,6 +64,8 @@ pub struct SettingsSetup {
     pub aliases: HashSet<String>,
     /// Where imported themes are stored.
     pub themes_dir: std::path::PathBuf,
+    /// The shortcut overrides.
+    pub keymap: rooty_settings::keymap::Keymap,
     /// Texts.
     pub i18n: Rc<I18n>,
 }
@@ -79,6 +85,11 @@ pub struct SettingsView {
     pub(in crate::views) scrollback: Entity<InputState>,
     pub(in crate::views) new_profile: Entity<InputState>,
     pub(in crate::views) message: Option<Message>,
+    pub(in crate::views) keymap: rooty_settings::keymap::Keymap,
+    pub(in crate::views) known: Vec<rooty_settings::keymap::Known>,
+    pub(in crate::views) keymap_input: Entity<InputState>,
+    pub(in crate::views) keymap_editing: Option<&'static str>,
+    pub(in crate::views) keymap_note: Option<String>,
     _inputs: Vec<Subscription>,
 }
 
@@ -99,6 +110,7 @@ impl SettingsView {
         let scrollback = cx.new(|cx| InputState::new(window, cx));
         let name_placeholder = SharedString::from(i18n.tr("terminal-settings-profile-name", &[]));
         let new_profile = cx.new(|cx| InputState::new(window, cx).placeholder(name_placeholder));
+        let keymap_input = cx.new(|cx| InputState::new(window, cx));
         let inputs = vec![
             cx.subscribe_in(
                 &font_family,
@@ -145,6 +157,11 @@ impl SettingsView {
             scrollback,
             new_profile,
             message: None,
+            keymap: setup.keymap,
+            known: crate::actions::known(),
+            keymap_input,
+            keymap_editing: None,
+            keymap_note: None,
             _inputs: inputs,
         };
         me.sync_inputs(window, cx);
@@ -205,6 +222,7 @@ impl SettingsView {
         for (page, id) in [
             (Page::Terminal, "settings-page-terminal"),
             (Page::Credentials, "settings-page-credentials"),
+            (Page::Keymap, "settings-page-keymap"),
         ] {
             nav = nav.child(
                 Button::new(id)
@@ -228,6 +246,7 @@ impl Render for SettingsView {
         let content = match self.page {
             Page::Terminal => self.terminal_page(window, cx).into_any_element(),
             Page::Credentials => self.credentials_page(cx).into_any_element(),
+            Page::Keymap => self.keymap_page(cx).into_any_element(),
         };
         let message = self.message.clone().map(|m| {
             let (role, color, text) = match m {

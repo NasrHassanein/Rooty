@@ -30,6 +30,7 @@ pub mod save_monitor;
 pub mod secret_prompt;
 pub mod sessions;
 pub mod settings_credentials;
+pub mod settings_keymap;
 pub mod settings_terminal;
 pub mod single_instance;
 pub mod startup;

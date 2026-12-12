@@ -405,11 +405,22 @@ impl RootView {
         self.details = Some((alias, view.downgrade()));
     }
 
+    /// Stores new shortcut overrides, saves them and binds the keys again (FR-010f).
+    fn set_keymap(&mut self, keymap: rooty_settings::keymap::Keymap, cx: &mut Context<Self>) {
+        let table = keymap.to_table();
+        self.state.keymap_store.update(|t| *t = table);
+        self.state.keymap = keymap;
+        for id in crate::actions::bind_keys(cx, &self.state.keymap) {
+            tracing::error!(action = %id, "shortcut could not be bound");
+        }
+        self.save_settings();
+    }
+
     /// Saves dirty settings now and raises or clears the "could not save" notice.
     fn save_settings(&mut self) {
         let state = &mut self.state;
         state.save_monitor.on_change(
-            &mut [&mut state.settings],
+            &mut [&mut state.settings, &mut state.keymap_store],
             &mut state.notices,
             Instant::now(),
             SystemTime::now(),

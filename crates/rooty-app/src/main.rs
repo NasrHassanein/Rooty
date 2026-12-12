@@ -6,7 +6,7 @@ use std::time::SystemTime;
 
 use gpui::{App, AppContext as _, Bounds, WindowBounds, WindowOptions, px, size};
 use gpui_component::Root;
-use rooty_app::actions::bind_default_keys;
+use rooty_app::actions::{CurrentKeymap, bind_keys};
 use rooty_app::app_state::AppState;
 use rooty_app::i18n::I18n;
 use rooty_app::logging::{
@@ -138,16 +138,18 @@ fn run_ui(paths: Paths, i18n: I18n, level: LevelSwitch, launched: Launched) {
     };
     gpui_platform::application().run(move |cx: &mut App| {
         gpui_component::init(cx);
-        report_unbound(bind_default_keys(cx));
-        cx.on_keyboard_layout_change(|cx| report_unbound(bind_default_keys(cx)))
-            .detach();
-
         let os = OsAppearance {
             dark: is_dark(cx.window_appearance()),
             ..OsAppearance::default()
         };
         let now = SystemTime::now();
         let state = AppState::load(paths, install, AdminPolicy::current(), i18n, os, now);
+        report_unbound(bind_keys(cx, &state.keymap));
+        cx.on_keyboard_layout_change(|cx| {
+            let keymap = cx.global::<CurrentKeymap>().0.clone();
+            report_unbound(bind_keys(cx, &keymap));
+        })
+        .detach();
         apply_log_level(&state, &level, now);
         let title = state.i18n.tr("app-title", &[]);
 
@@ -228,9 +230,9 @@ fn apply_log_level(state: &AppState, level: &LevelSwitch, now: SystemTime) {
     ));
 }
 
-fn report_unbound(ids: Vec<&'static str>) {
+fn report_unbound(ids: Vec<String>) {
     for id in ids {
-        tracing::error!(action = id, "default shortcut could not be bound");
+        tracing::error!(action = %id, "default shortcut could not be bound");
     }
 }
 

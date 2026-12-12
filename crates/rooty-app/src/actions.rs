@@ -62,7 +62,7 @@ pub const ACTIONS: &[ActionDef] = &[
 ];
 
 /// Actions that must always keep a shortcut (FR-010a).
-pub const MUST_STAY_BOUND: &[&str] = &["workspace::CycleFocus", "hosts::Focus"];
+pub use rooty_settings::keymap::MUST_STAY_BOUND;
 
 impl ActionDef {
     /// The default shortcut on this OS.
@@ -81,6 +81,19 @@ impl ActionDef {
     }
 }
 
+/// The action table in the form the keymap rules use.
+#[must_use]
+pub fn known() -> Vec<rooty_settings::keymap::Known> {
+    ACTIONS
+        .iter()
+        .map(|a| rooty_settings::keymap::Known {
+            id: a.id,
+            macos: a.macos,
+            other: a.other,
+        })
+        .collect()
+}
+
 /// Looks up an action by id.
 #[must_use]
 pub fn find(id: &str) -> Option<&'static ActionDef> {
@@ -90,14 +103,21 @@ pub fn find(id: &str) -> Option<&'static ActionDef> {
 /// Converts a contract shortcut (`Cmd+Shift+P`) to GPUI keystroke syntax (`cmd-shift-p`).
 #[must_use]
 pub fn gpui_keystroke(shortcut: &str) -> String {
-    shortcut
+    // `Ctrl+Shift++` is the plus key.
+    let (mods, plus) = shortcut
+        .strip_suffix("++")
+        .map_or((shortcut, false), |m| (m, true));
+    let mut parts: Vec<String> = mods
         .split('+')
         .map(|part| match part {
             "Option" | "Alt" => "alt".to_owned(),
             other => other.to_lowercase(),
         })
-        .collect::<Vec<_>>()
-        .join("-")
+        .collect();
+    if plus {
+        parts.push("+".to_owned());
+    }
+    parts.join("-")
 }
 
 /// GPUI action types, one module per namespace so names match the registry ids.
@@ -147,25 +167,44 @@ pub mod gpui_actions {
     }
 }
 
-/// Binds every default shortcut, mapped through the current keyboard layout (ADR 0010).
-/// Call again from `on_keyboard_layout_change`. Returns the ids that could not be bound.
-pub fn bind_default_keys(cx: &mut gpui::App) -> Vec<&'static str> {
+/// The keymap in effect, kept so a keyboard layout change can bind the keys again.
+#[derive(Debug, Default)]
+pub struct CurrentKeymap(pub rooty_settings::keymap::Keymap);
+
+impl gpui::Global for CurrentKeymap {}
+
+/// Binds the shortcuts in effect (defaults, preset, then the user's overrides), mapped through
+/// the current keyboard layout (ADR 0010). Call again after a change and from
+/// `on_keyboard_layout_change`. Returns the ids that could not be bound.
+pub fn bind_keys(cx: &mut gpui::App, keymap: &rooty_settings::keymap::Keymap) -> Vec<String> {
     let macos = cfg!(target_os = "macos");
     let mut failed = Vec::new();
     let mut bindings = Vec::new();
-    for def in ACTIONS {
-        let Some(shortcut) = def.shortcut(macos) else {
-            continue;
-        };
-        let binding = cx.build_action(def.id, None).ok().and_then(|action| {
-            gpui::KeyBinding::load(&gpui_keystroke(shortcut), action, None, true, None, cx).ok()
+    for (id, stroke) in keymap.effective(&known(), macos) {
+        let Some(stroke) = stroke else { continue };
+        let binding = cx.build_action(&id, None).ok().and_then(|action| {
+            gpui::KeyBinding::load(
+                &gpui_keystroke(&stroke.text(macos)),
+                action,
+                None,
+                true,
+                None,
+                cx,
+            )
+            .ok()
         });
         match binding {
             Some(b) => bindings.push(b),
-            None => failed.push(def.id),
+            None => failed.push(id),
         }
     }
     cx.clear_key_bindings();
     cx.bind_keys(bindings);
+    cx.set_global(CurrentKeymap(keymap.clone()));
     failed
+}
+
+/// Binds the defaults only (no user file).
+pub fn bind_default_keys(cx: &mut gpui::App) -> Vec<String> {
+    bind_keys(cx, &rooty_settings::keymap::Keymap::default())
 }
