@@ -1,0 +1,3 @@
+
+# Signed update fixtures: signatures cover exact bytes, so never convert line endings.
+crates/rooty-app/tests/fixtures/update/** -text
