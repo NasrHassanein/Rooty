@@ -581,3 +581,11 @@ reset-item-crash-reports = crash reports not yet sent
 reset-ssh-untouched = Nothing in your .ssh folder is changed, including tags, known hosts and Rooty's backups. These folders will be deleted:
 reset-credentials = Also delete saved passwords and passphrases from the system keychain
 reset-confirm = Reset and restart
+
+## Tray icon (FR-017c)
+tray-health-ok = Rooty: all hosts are fine
+tray-health-warn = Rooty: some hosts are over a threshold
+tray-health-down = Rooty: some hosts are unreachable
+tray-open = Open Rooty
+tray-quit = Quit Rooty
+tray-unsupported = This desktop has no system tray, so closing the window always quits Rooty.

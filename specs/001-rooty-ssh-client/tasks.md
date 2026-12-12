@@ -259,7 +259,7 @@ description: "Task list for Rooty Desktop SSH Client"
 - [X] T138 [P] [US5] Keymap tests (validation, always-bound actions, duplicates warning, import skip report, export round-trip, presets) in `crates/rooty-settings/tests/keymap.rs` (contracts/keyboard-shortcuts.md; FR-010f)
 - [X] T139 [P] [US5] Tests for Reset (exact deletion list, credentials only when ticked, AppImage link registration removed, `~/.ssh` byte-identical, first-run state) in `crates/rooty-app/tests/reset.rs` (FR-036)
 - [X] T140 [P] [US5] Tests for crash-report consent and field allow-list/redaction in `crates/rooty-app/tests/crash.rs` (FR-030, FR-031)
-- [ ] T141 [P] [US5] View-model tests for the tray (health indicator, close-to-tray, unsupported Linux tray explanation, quit confirmation) in `crates/rooty-app/tests/tray.rs` (FR-017c)
+- [X] T141 [P] [US5] View-model tests for the tray (health indicator, close-to-tray, unsupported Linux tray explanation, quit confirmation) in `crates/rooty-app/tests/tray.rs` (FR-017c)
 - [ ] T142 [P] [US5] View-model tests for the Keyboard Shortcuts page and the settings screen (conflict warning, always-bound actions locked, managed-by-administrator state, AppImage link-handler toggle, Reset entry) in `crates/rooty-app/tests/{settings_keymap,settings}.rs` (FR-010f, FR-028b, FR-033a, FR-036)
 
 ### Implementation for User Story 5

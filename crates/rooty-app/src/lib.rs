@@ -39,6 +39,7 @@ pub mod startup;
 pub mod tabs;
 pub mod tag_editor;
 pub mod theme;
+pub mod tray;
 pub mod update_guard;
 pub mod updater;
 pub mod views;
