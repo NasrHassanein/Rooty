@@ -151,6 +151,7 @@ fn run_ui(paths: Paths, i18n: I18n, level: LevelSwitch, launched: Launched) {
         })
         .detach();
         apply_log_level(&state, &level, now);
+        install_crash_reporting(&state);
         let title = state.i18n.tr("app-title", &[]);
 
         let bounds = Bounds::centered(None, size(px(1100.), px(720.)), cx);
@@ -228,6 +229,26 @@ fn apply_log_level(state: &AppState, level: &LevelSwitch, now: SystemTime) {
         start_level(debug, until, now),
         StartLevel::Debug { .. }
     ));
+}
+
+/// Starts keeping crash reports, but only while the user has opted in (FR-031).
+fn install_crash_reporting(state: &AppState) {
+    let home = state
+        .paths
+        .ssh
+        .parent()
+        .map_or_else(|| state.paths.ssh.clone(), std::path::PathBuf::from);
+    let redactions = rooty_app::crash::Redactions {
+        home,
+        user: rooty_app::startup::user_name(|k| std::env::var_os(k)),
+        hosts: Vec::new(),
+    };
+    rooty_app::crash::install_hook(
+        state.paths.state.clone(),
+        env!("CARGO_PKG_VERSION"),
+        redactions,
+    );
+    rooty_app::crash::set_enabled(state.prefs.crash_reports);
 }
 
 fn report_unbound(ids: Vec<String>) {

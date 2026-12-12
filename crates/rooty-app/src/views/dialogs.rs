@@ -49,6 +49,9 @@ impl Choice {
     }
 }
 
+/// Builds an extra control for the dialog body, such as a checkbox.
+pub type Extra = Rc<dyn Fn() -> gpui::AnyElement>;
+
 /// Shows `title`, `body` lines (`mono` lines in a monospace box, for previews) and buttons.
 pub fn choices(
     window: &mut Window,
@@ -56,6 +59,19 @@ pub fn choices(
     title: SharedString,
     body: Vec<SharedString>,
     mono: Option<SharedString>,
+    buttons: Vec<Choice>,
+) {
+    choices_with(window, cx, title, body, mono, None, buttons);
+}
+
+/// [`choices`] with a control below the text.
+pub fn choices_with(
+    window: &mut Window,
+    cx: &mut App,
+    title: SharedString,
+    body: Vec<SharedString>,
+    mono: Option<SharedString>,
+    extra: Option<Extra>,
     buttons: Vec<Choice>,
 ) {
     let buttons: Rc<Vec<Choice>> = Rc::new(buttons);
@@ -76,6 +92,9 @@ pub fn choices(
                     .overflow_hidden()
                     .child(text.clone()),
             );
+        }
+        if let Some(extra) = &extra {
+            content = content.child(extra());
         }
         let mut footer = div().flex().justify_end().gap_2();
         for (i, choice) in buttons.iter().enumerate() {

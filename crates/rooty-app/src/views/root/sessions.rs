@@ -364,13 +364,14 @@ impl RootView {
             aliases,
             themes_dir: self.state.paths.config.join("themes"),
             keymap: self.state.keymap.clone(),
+            crash_reports: crate::crash::may_collect(self.state.prefs.crash_reports),
             i18n: Rc::clone(&self.state.i18n),
         };
         let view = cx.new(|cx| SettingsView::new(setup, Page::Terminal, window, cx));
         let sub = cx.subscribe_in(
             &view,
             window,
-            |this: &mut Self, _, e: &SettingsEvent, _, cx| match e {
+            |this: &mut Self, _, e: &SettingsEvent, window, cx| match e {
                 SettingsEvent::Terminal(t) => {
                     let hosts: Vec<String> = t.hosts.keys().cloned().collect();
                     this.update_prefs(|p| p.terminal = t.clone());
@@ -382,6 +383,15 @@ impl RootView {
                 }
                 SettingsEvent::ThemesChanged => this.reload_themes(),
                 SettingsEvent::Keymap(k) => this.set_keymap(k.clone(), cx),
+                SettingsEvent::CrashReports(on) => {
+                    let choice = if *on {
+                        rooty_settings::settings::CrashReports::On
+                    } else {
+                        rooty_settings::settings::CrashReports::Off
+                    };
+                    this.update_prefs(|p| p.crash_reports = choice);
+                }
+                SettingsEvent::AskReset => this.ask_reset(window, cx),
             },
         );
         settings::open(view.clone(), &self.state.i18n, window, cx);

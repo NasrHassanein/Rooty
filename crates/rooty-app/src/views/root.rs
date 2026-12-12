@@ -3,6 +3,7 @@
 
 mod launch_requests;
 mod metrics_runtime;
+mod reset_flow;
 mod restore_offer;
 mod sessions;
 mod tag_edits;
@@ -261,6 +262,7 @@ impl RootView {
                     });
                     cx.notify();
                 });
+                crate::crash::set_enabled(self.state.prefs.crash_reports);
                 self.save_settings();
             }
             WelcomeEvent::LinkHandler(on) => {
@@ -302,6 +304,7 @@ impl RootView {
     fn update_prefs(&mut self, change: impl FnOnce(&mut rooty_settings::AppSettings)) {
         let state = &mut self.state;
         rooty_settings::view_state::update_settings(&mut state.settings, &mut state.prefs, change);
+        crate::crash::set_enabled(state.prefs.crash_reports);
         self.save_settings();
     }
 

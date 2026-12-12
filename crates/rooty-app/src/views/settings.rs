@@ -30,6 +30,8 @@ pub enum Page {
     Credentials,
     /// Keyboard shortcuts.
     Keymap,
+    /// Privacy and data: crash reports, Reset.
+    Data,
 }
 
 /// What the root view must apply.
@@ -41,6 +43,10 @@ pub enum SettingsEvent {
     ThemesChanged,
     /// New shortcut overrides (store, save, bind the keys again).
     Keymap(rooty_settings::keymap::Keymap),
+    /// Crash reporting was switched.
+    CrashReports(bool),
+    /// The user asked for Reset Rooty… (the owner confirms and carries it out).
+    AskReset,
 }
 
 /// A status or error line under the page.
@@ -66,6 +72,8 @@ pub struct SettingsSetup {
     pub themes_dir: std::path::PathBuf,
     /// The shortcut overrides.
     pub keymap: rooty_settings::keymap::Keymap,
+    /// Crash reporting is on.
+    pub crash_reports: bool,
     /// Texts.
     pub i18n: Rc<I18n>,
 }
@@ -90,6 +98,7 @@ pub struct SettingsView {
     pub(in crate::views) keymap_input: Entity<InputState>,
     pub(in crate::views) keymap_editing: Option<&'static str>,
     pub(in crate::views) keymap_note: Option<String>,
+    pub(in crate::views) crash_reports: bool,
     _inputs: Vec<Subscription>,
 }
 
@@ -162,6 +171,7 @@ impl SettingsView {
             keymap_input,
             keymap_editing: None,
             keymap_note: None,
+            crash_reports: setup.crash_reports,
             _inputs: inputs,
         };
         me.sync_inputs(window, cx);
@@ -223,6 +233,7 @@ impl SettingsView {
             (Page::Terminal, "settings-page-terminal"),
             (Page::Credentials, "settings-page-credentials"),
             (Page::Keymap, "settings-page-keymap"),
+            (Page::Data, "settings-page-data"),
         ] {
             nav = nav.child(
                 Button::new(id)
@@ -247,6 +258,7 @@ impl Render for SettingsView {
             Page::Terminal => self.terminal_page(window, cx).into_any_element(),
             Page::Credentials => self.credentials_page(cx).into_any_element(),
             Page::Keymap => self.keymap_page(cx).into_any_element(),
+            Page::Data => self.data_page(cx).into_any_element(),
         };
         let message = self.message.clone().map(|m| {
             let (role, color, text) = match m {
