@@ -6233,6 +6233,12 @@ version = "0.1.0"
 [[package]]
 name = "rooty-metrics"
 version = "0.1.0"
+dependencies = [
+ "rooty-settings",
+ "rooty-ssh",
+ "rooty-sshconfig",
+ "tempfile",
+]
 
 [[package]]
 name = "rooty-settings"

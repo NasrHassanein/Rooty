@@ -80,6 +80,8 @@ fn probes_never_prompt_and_refuse_unknown_keys_unless_relaxed() {
             "BatchMode=yes",
             "-o",
             "StrictHostKeyChecking=yes",
+            "-o",
+            "ConnectTimeout=10",
             "--",
             "db",
             "sh",
@@ -89,7 +91,45 @@ fn probes_never_prompt_and_refuse_unknown_keys_unless_relaxed() {
     let c = SshCommand::new(Sandbox::None).probe("lab", true);
     assert_eq!(
         args(&c),
-        ["-T", "-o", "BatchMode=yes", "--", "lab", "sh", "-s"]
+        [
+            "-T",
+            "-o",
+            "BatchMode=yes",
+            "-o",
+            "ConnectTimeout=10",
+            "--",
+            "lab",
+            "sh",
+            "-s"
+        ]
+    );
+}
+
+#[test]
+fn probes_unset_the_askpass_variables_in_both_sandbox_modes() {
+    let direct = SshCommand::new(Sandbox::None)
+        .probe("db", false)
+        .to_command();
+    let removed: Vec<_> = direct
+        .get_envs()
+        .filter(|(_, v)| v.is_none())
+        .map(|(k, _)| k.to_string_lossy().into_owned())
+        .collect();
+    assert_eq!(removed, ["SSH_ASKPASS", "SSH_ASKPASS_REQUIRE"]);
+
+    let (prog, a) = SshCommand::new(Sandbox::Flatpak).probe("db", false).argv();
+    assert_eq!(prog, "flatpak-spawn");
+    assert_eq!(
+        strs(&a)[..7],
+        [
+            "--host",
+            "env",
+            "-u",
+            "SSH_ASKPASS",
+            "-u",
+            "SSH_ASKPASS_REQUIRE",
+            "ssh"
+        ]
     );
 }
 

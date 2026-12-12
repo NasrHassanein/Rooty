@@ -7,8 +7,17 @@ license.workspace = true
 publish.workspace = true
 
 [dependencies]
+rooty-settings.workspace = true
+rooty-ssh.workspace = true
+rooty-sshconfig.workspace = true
 
 [dev-dependencies]
+tempfile.workspace = true
+
+# Runs against the OpenSSH container fixture (tests/fixtures/sshd/up.sh); ignored otherwise.
+[[test]]
+name = "metrics"
+path = "../../tests/integration/metrics.rs"
 
 [lints]
 workspace = true

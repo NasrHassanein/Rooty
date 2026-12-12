@@ -33,6 +33,9 @@ pub const KEEPALIVE_INTERVAL: u32 = 3;
 /// See [`KEEPALIVE_INTERVAL`].
 pub const KEEPALIVE_COUNT_MAX: u32 = 3;
 
+/// Seconds a probe may take to connect.
+pub const PROBE_CONNECT_TIMEOUT: u32 = 10;
+
 /// Whether Rooty adds keep-alives: only when the effective `ServerAliveInterval` is unset or
 /// 0. Values the user set are never overridden.
 #[must_use]
@@ -47,6 +50,7 @@ pub struct SshCommand {
     program: PathBuf,
     args: Vec<OsString>,
     env: Vec<(OsString, OsString)>,
+    unset: Vec<OsString>,
     resize_wrapper: bool,
 }
 
@@ -63,6 +67,7 @@ impl SshCommand {
             program: PathBuf::from("ssh"),
             args: Vec::new(),
             env: Vec::new(),
+            unset: Vec::new(),
             resize_wrapper: false,
         }
     }
@@ -112,6 +117,13 @@ impl SshCommand {
         self
     }
 
+    /// Removes an inherited environment variable for `ssh` (in Flatpak through `env -u`).
+    #[must_use]
+    pub fn env_remove(mut self, key: impl Into<OsString>) -> Self {
+        self.unset.push(key.into());
+        self
+    }
+
     /// `ssh -G <alias>`: prints the effective settings without connecting.
     #[must_use]
     pub fn print_config(self, alias: &str) -> Self {
@@ -137,17 +149,27 @@ impl SshCommand {
         me.arg("--").arg(alias)
     }
 
-    /// A metric probe (research R1): no terminal, never a prompt, unknown keys refused unless
-    /// the host's own config relaxes checking (`relaxed`, FR-016c). The script goes to stdin.
+    /// A metric probe (research R1, contracts/metrics-probe.md): no terminal, never a prompt
+    /// (`BatchMode`, and no askpass helper even if the user's environment names one, FR-023),
+    /// unknown keys refused unless the host's own config relaxes checking (`relaxed`,
+    /// FR-016c), 10 s to connect. The script goes to stdin.
     #[must_use]
     pub fn probe(self, alias: &str, relaxed: bool) -> Self {
-        let me = self.arg("-T").option("BatchMode", "yes");
+        let me = self
+            .env_remove("SSH_ASKPASS")
+            .env_remove("SSH_ASKPASS_REQUIRE")
+            .arg("-T")
+            .option("BatchMode", "yes");
         let me = if relaxed {
             me
         } else {
             me.option("StrictHostKeyChecking", "yes")
         };
-        me.arg("--").arg(alias).arg("sh").arg("-s")
+        me.option("ConnectTimeout", PROBE_CONNECT_TIMEOUT)
+            .arg("--")
+            .arg(alias)
+            .arg("sh")
+            .arg("-s")
     }
 
     /// For sessions in a PTY: in Flatpak, run `ssh` inside the resize wrapper; the caller then
@@ -185,6 +207,13 @@ impl SshCommand {
                     e.push(v);
                     args.push(e);
                 }
+                if !self.unset.is_empty() {
+                    args.push("env".into());
+                    for k in &self.unset {
+                        args.push("-u".into());
+                        args.push(k.clone());
+                    }
+                }
                 if self.resize_wrapper {
                     // sh -c WRAPPER $0 $1=program $2...=ssh arguments
                     args.extend([
@@ -209,6 +238,9 @@ impl SshCommand {
         c.args(args);
         if self.sandbox == Sandbox::None {
             c.envs(self.env.iter().map(|(k, v)| (k, v)));
+            for k in &self.unset {
+                c.env_remove(k);
+            }
         }
         c
     }
