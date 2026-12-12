@@ -165,7 +165,7 @@ impl Snapshot {
                 self.over = over(values, thresholds);
             }
             Outcome::Failure(f) => {
-                self.last_error = Some(f.reason.clone());
+                self.last_error = Some(f.describe());
                 self.state = f.state;
                 self.over.clear();
             }

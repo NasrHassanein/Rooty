@@ -10,11 +10,25 @@ use rooty_inventory::Host;
 use rooty_sshconfig::HostKeyPolicy;
 
 use crate::i18n::I18n;
+use crate::metrics_display::CardMetrics;
 
 /// Card width in logical pixels; the overview fits as many per row as there is room for.
 pub const CARD_WIDTH: f32 = 280.0;
 /// Card height in logical pixels (equal heights keep the grid virtualizable).
 pub const CARD_HEIGHT: f32 = 132.0;
+/// Extra height of a card that shows metrics (FR-019a): three bars, load and uptime, and the
+/// status line.
+pub const METRICS_HEIGHT: f32 = 100.0;
+
+/// Height of a card with or without a metric area.
+#[must_use]
+pub fn card_height(has_metrics: bool) -> f32 {
+    if has_metrics {
+        CARD_HEIGHT + METRICS_HEIGHT
+    } else {
+        CARD_HEIGHT
+    }
+}
 
 /// `user@host:port`; the user is the OS user when the config sets none.
 #[must_use]
@@ -65,7 +79,12 @@ pub fn tags_text(host: &Host) -> String {
 
 /// Everything a screen reader announces for a card, in reading order.
 #[must_use]
-pub fn card_label(host: &Host, os_user: &str, i18n: &I18n) -> String {
+pub fn card_label(
+    host: &Host,
+    os_user: &str,
+    metrics: Option<&CardMetrics>,
+    i18n: &I18n,
+) -> String {
     let mut parts = vec![host.id.clone(), target_text(host, os_user, i18n)];
     parts.extend(jump_text(host, i18n));
     parts.extend(host_key_marker(host.host_key_policy, i18n));
@@ -75,11 +94,19 @@ pub fn card_label(host: &Host, os_user: &str, i18n: &I18n) -> String {
     if host.match_dependent {
         parts.push(i18n.tr("host-match-note", &[]));
     }
+    parts.extend(metrics.map(|m| m.spoken.clone()));
     parts.join(", ")
 }
 
 /// Draws one card. `selected` gives it the focus ring.
-pub fn render(host: &Host, os_user: &str, i18n: &I18n, selected: bool, cx: &App) -> AnyElement {
+pub fn render(
+    host: &Host,
+    os_user: &str,
+    metrics: Option<&CardMetrics>,
+    i18n: &I18n,
+    selected: bool,
+    cx: &App,
+) -> AnyElement {
     let theme = cx.theme();
     let mut card = div()
         .id(ElementId::Name(SharedString::from(format!(
@@ -87,10 +114,10 @@ pub fn render(host: &Host, os_user: &str, i18n: &I18n, selected: bool, cx: &App)
             host.id
         ))))
         .role(Role::ListItem)
-        .aria_label(SharedString::from(card_label(host, os_user, i18n)))
+        .aria_label(SharedString::from(card_label(host, os_user, metrics, i18n)))
         .aria_selected(selected)
         .w(px(CARD_WIDTH))
-        .h(px(CARD_HEIGHT))
+        .h(px(card_height(metrics.is_some())))
         .flex_shrink_0()
         .p_3()
         .flex()
@@ -154,5 +181,112 @@ pub fn render(host: &Host, os_user: &str, i18n: &I18n, selected: bool, cx: &App)
                 })),
         );
     }
+    if let Some(m) = metrics {
+        card = card.child(metrics_area(m, cx));
+    }
     card.into_any_element()
+}
+
+const BAR_NAME_WIDTH: f32 = 58.0;
+const BAR_VALUE_WIDTH: f32 = 38.0;
+
+/// The metric area: bars, load and uptime, status and age (FR-019a). Colour is never the only
+/// signal: a bar over its threshold also gets bold text and a named line (FR-010b, FR-025).
+fn metrics_area(m: &CardMetrics, cx: &App) -> AnyElement {
+    let theme = cx.theme();
+    let dim = if m.dimmed { 0.55 } else { 1.0 };
+    let mut area = div()
+        .id("card-metrics")
+        .role(Role::Group)
+        .aria_label(SharedString::from(m.spoken.clone()))
+        .mt_1()
+        .flex()
+        .flex_col()
+        .gap(px(3.))
+        .opacity(dim);
+    for b in &m.bars {
+        let fill = if b.over { theme.danger } else { theme.primary };
+        let weight = if b.over {
+            gpui::FontWeight::BOLD
+        } else {
+            gpui::FontWeight::NORMAL
+        };
+        area = area.child(
+            div()
+                .flex()
+                .items_center()
+                .gap_1()
+                .text_xs()
+                .child(
+                    div()
+                        .w(px(BAR_NAME_WIDTH))
+                        .flex_shrink_0()
+                        .truncate()
+                        .child(b.name.clone()),
+                )
+                .child(
+                    div().flex_1().h(px(6.)).rounded_sm().bg(theme.muted).child(
+                        div()
+                            .h_full()
+                            .rounded_sm()
+                            .bg(fill)
+                            .w(gpui::relative(b.fraction)),
+                    ),
+                )
+                .child(
+                    div()
+                        .w(px(BAR_VALUE_WIDTH))
+                        .flex_shrink_0()
+                        .text_right()
+                        .font_weight(weight)
+                        .child(b.text.clone()),
+                ),
+        );
+    }
+    area = area.child(
+        div()
+            .flex()
+            .gap_2()
+            .text_xs()
+            .text_color(theme.muted_foreground)
+            .child(m.load.clone())
+            .child(m.uptime.clone()),
+    );
+    if let Some(h) = &m.highlight {
+        area = area.child(
+            div()
+                .text_xs()
+                .font_weight(gpui::FontWeight::BOLD)
+                .text_color(theme.danger)
+                .truncate()
+                .child(h.clone()),
+        );
+    }
+    let mut status = div().flex().gap_2().text_xs().child(
+        div()
+            .px_1()
+            .rounded_sm()
+            .border_1()
+            .border_color(theme.border)
+            .child(m.status.clone()),
+    );
+    if let Some(u) = &m.updated {
+        status = status.child(
+            div()
+                .text_color(theme.muted_foreground)
+                .truncate()
+                .child(u.clone()),
+        );
+    }
+    area = area.child(status);
+    if let Some(l) = &m.label {
+        area = area.child(
+            div()
+                .text_xs()
+                .text_color(theme.muted_foreground)
+                .truncate()
+                .child(l.clone()),
+        );
+    }
+    area.into_any_element()
 }

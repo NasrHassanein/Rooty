@@ -17,8 +17,11 @@ use rooty_inventory::grouping::GroupKey;
 use rooty_settings::settings::{ColumnId, limits};
 
 use crate::i18n::I18n;
+use crate::metrics_display::cell_text as metric_cell;
+use crate::metrics_hub::Frame;
 use crate::views::host_card::{host_key_marker, tags_text};
-use crate::views::overview::{OverviewView, host_menu, tag_menu};
+use crate::views::overview::{OverviewView, group_menu, host_menu};
+use rooty_metrics::state::Snapshot;
 
 /// Fluent id of a column's title.
 #[must_use]
@@ -26,12 +29,27 @@ pub fn column_title_id(c: ColumnId) -> String {
     format!("column-{}", c.as_str())
 }
 
-/// Text of one cell. Metric columns are empty until metrics are on (Phase 5).
+/// Text of one cell. Metric columns are empty for hosts with metrics off; the status cell
+/// joins the host-key marker with the metric state (FR-019a).
 #[must_use]
-pub fn cell_text(host: &Host, column: ColumnId, os_user: &str, i18n: &I18n) -> String {
+pub fn cell_text(
+    host: &Host,
+    column: ColumnId,
+    os_user: &str,
+    metrics: &Frame,
+    i18n: &I18n,
+) -> String {
     let e = &host.effective;
+    let snap = metrics.get(&host.id);
     match column {
-        ColumnId::Status => host_key_marker(host.host_key_policy, i18n).unwrap_or_default(),
+        ColumnId::Status => [
+            host_key_marker(host.host_key_policy, i18n).unwrap_or_default(),
+            metric_cell(snap, column, metrics.now, i18n),
+        ]
+        .into_iter()
+        .filter(|t| !t.is_empty())
+        .collect::<Vec<_>>()
+        .join(", "),
         ColumnId::Alias => host.id.clone(),
         ColumnId::Hostname => e.hostname.clone(),
         ColumnId::User => e.user.clone().unwrap_or_else(|| os_user.to_owned()),
@@ -42,7 +60,7 @@ pub fn cell_text(host: &Host, column: ColumnId, os_user: &str, i18n: &I18n) -> S
         | ColumnId::Disk
         | ColumnId::Load
         | ColumnId::Uptime
-        | ColumnId::Updated => String::new(),
+        | ColumnId::Updated => metric_cell(snap, column, metrics.now, i18n),
     }
 }
 
@@ -72,12 +90,18 @@ pub enum TableRow {
 impl TableRow {
     /// A host row for `columns`.
     #[must_use]
-    pub fn host(host: &Host, columns: &[ColumnId], os_user: &str, i18n: &I18n) -> Self {
+    pub fn host(
+        host: &Host,
+        columns: &[ColumnId],
+        os_user: &str,
+        metrics: &Frame,
+        i18n: &I18n,
+    ) -> Self {
         Self::Host {
             id: host.id.clone(),
             cells: columns
                 .iter()
-                .map(|c| SharedString::from(cell_text(host, *c, os_user, i18n)))
+                .map(|c| SharedString::from(cell_text(host, *c, os_user, metrics, i18n)))
                 .collect(),
         }
     }
@@ -232,16 +256,36 @@ impl TableDelegate for HostTable {
         row_ix: usize,
         menu: PopupMenu,
         _: &mut Window,
-        _: &mut Context<TableState<Self>>,
+        cx: &mut Context<TableState<Self>>,
     ) -> PopupMenu {
+        let Some(overview) = self.overview.upgrade() else {
+            return menu;
+        };
+        let (metrics, key_changed) = {
+            let o = overview.read(cx);
+            let changed = match self.rows.get(row_ix) {
+                Some(TableRow::Host { id, .. }) => o
+                    .model()
+                    .metrics()
+                    .get(id)
+                    .is_some_and(Snapshot::probes_paused),
+                _ => false,
+            };
+            (o.metrics_settings(), changed)
+        };
         match self.rows.get(row_ix) {
-            Some(TableRow::Host { id, .. }) => {
-                host_menu(menu, &self.overview, id.clone(), &self.i18n)
+            Some(TableRow::Host { id, .. }) => host_menu(
+                menu,
+                &self.overview,
+                id.clone(),
+                &metrics,
+                key_changed,
+                &self.i18n,
+            ),
+            Some(TableRow::Header { key, tag, .. }) => {
+                group_menu(menu, &self.overview, key, tag.clone(), &metrics, &self.i18n)
             }
-            Some(TableRow::Header {
-                tag: Some(name), ..
-            }) => tag_menu(menu, &self.overview, name.clone(), &self.i18n),
-            _ => menu,
+            None => menu,
         }
     }
 

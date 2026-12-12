@@ -2,6 +2,7 @@
 //! overlay. Handles the workspace-wide actions (focus cycling, palette, quit).
 
 mod launch_requests;
+mod metrics_runtime;
 mod restore_offer;
 mod sessions;
 mod tag_edits;
@@ -69,6 +70,22 @@ pub struct RootView {
     watcher: Option<ConfigWatcher>,
     config_changed: async_channel::Sender<()>,
     load_generation: u64,
+    /// Live metrics: what to probe, and what each host last answered.
+    metrics: crate::metrics_hub::MetricsHub,
+    /// The metrics clock starts here.
+    metrics_epoch: Instant,
+    power: crate::power::PowerState,
+    /// The summary shown in the status area.
+    status_text: SharedString,
+    status_focus: FocusHandle,
+    /// The metrics notices now raised, so they are raised and cleared only on change.
+    raised_slowed: Option<rooty_metrics::scheduler::StretchNotice>,
+    raised_key_hosts: Vec<String>,
+    /// The open details sheet: its host and content.
+    details: Option<(
+        String,
+        gpui::WeakEntity<crate::views::host_details::HostDetailsView>,
+    )>,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -167,11 +184,20 @@ impl RootView {
             watcher: None,
             config_changed,
             load_generation: 0,
+            metrics: crate::metrics_hub::MetricsHub::new(),
+            metrics_epoch: Instant::now(),
+            power: crate::power::PowerState::default(),
+            status_text: SharedString::default(),
+            status_focus: cx.focus_handle(),
+            raised_slowed: None,
+            raised_key_hosts: Vec::new(),
+            details: None,
             _subscriptions: vec![appearance, overview_events, tab_events],
         };
         me.reload_themes();
         me.start_sessions(window, cx);
         Self::start_history_timer(cx);
+        Self::start_metrics(cx);
         me.offer_restore_when_ready(window, cx);
         me.reload(cx);
         if welcome::show_at_start(&me.state.prefs) {
@@ -302,6 +328,7 @@ impl RootView {
                 let hosts = loaded.inventory.hosts.clone();
                 this.tabs.update(cx, |t, cx| t.config_reloaded(&hosts, cx));
                 this.overview.update(cx, |o, cx| o.set_loaded(loaded, cx));
+                this.apply_metrics(cx);
             });
         })
         .detach();
@@ -347,10 +374,11 @@ impl RootView {
             OverviewEvent::EditTags(id) => self.edit_tags(id, window, cx),
             OverviewEvent::RenameTag(name) => self.rename_tag(name, window, cx),
             OverviewEvent::DeleteTag(name) => self.delete_tag(name, window, cx),
+            OverviewEvent::Metrics(action) => self.metrics_action(action.clone(), window, cx),
         }
     }
 
-    fn open_details(&self, id: &str, window: &mut Window, cx: &mut Context<Self>) {
+    fn open_details(&mut self, id: &str, window: &mut Window, cx: &mut Context<Self>) {
         let overview = self.overview.read(cx);
         let Some(host) = overview
             .model()
@@ -367,8 +395,14 @@ impl RootView {
             home: self.home.clone(),
             os_user,
             extras: self.details_extras(&host.id, cx),
+            metrics: self.details_panel(&host.id, cx),
+            on_metrics: Some(crate::views::overview::metrics_sender(
+                &self.overview.downgrade(),
+            )),
         };
-        crate::views::host_details::open(host, ctx, &self.state.i18n, window, cx);
+        let alias = host.id.clone();
+        let view = crate::views::host_details::open(host, ctx, &self.state.i18n, window, cx);
+        self.details = Some((alias, view.downgrade()));
     }
 
     /// Saves dirty settings now and raises or clears the "could not save" notice.
@@ -633,6 +667,16 @@ impl Render for RootView {
             .on_action(cx.listener(Self::focus_hosts))
             .on_action(cx.listener(Self::toggle_palette))
             .on_action(cx.listener(Self::toggle_switcher))
+            .on_action(
+                cx.listener(|this, _: &act::metrics::AnnounceSummary, window, cx| {
+                    this.announce_summary(window, cx);
+                }),
+            )
+            .on_action(
+                cx.listener(|this, _: &act::metrics::TogglePause, window, cx| {
+                    this.toggle_metrics_pause(window, cx);
+                }),
+            )
             .on_action(cx.listener(Self::show_welcome))
             .on_action(cx.listener(|this, _: &act::app::Quit, window, cx| this.quit(window, cx)))
             .on_action(cx.listener(|this, _: &act::app::Settings, window, cx| {
@@ -655,6 +699,12 @@ impl Render for RootView {
             .children(notices)
             .children(self.welcome.as_ref().map(|(w, _)| w.clone()))
             .when(show_overview, |d| d.child(overview))
+            .child(crate::views::status_area::render(
+                &self.status_text,
+                &self.status_focus,
+                &SharedString::from(self.state.i18n.tr("metrics-status-area", &[])),
+                cx,
+            ))
             .child(
                 div()
                     .flex()

@@ -153,6 +153,29 @@ pub fn domain_place(hostname: &str) -> DomainPlace {
     DomainPlace::Domain(path)
 }
 
+/// The persisted keys of every group `host` belongs to, most specific first: its domain
+/// groups from the deepest sub-domain up to the registrable domain (or `ip` / `nodomain`),
+/// then its tag groups in tag order. Settings that follow groups (metrics) resolve in this
+/// order (data-model.md `MetricsSetting`).
+#[must_use]
+pub fn host_group_keys(host: &Host) -> Vec<String> {
+    let mut keys: Vec<String> = match domain_place(&host.effective.hostname) {
+        DomainPlace::Domain(path) => path
+            .into_iter()
+            .rev()
+            .map(|d| GroupKey::Domain(d).persisted())
+            .collect(),
+        DomainPlace::IpAddress => vec![GroupKey::IpAddresses.persisted()],
+        DomainPlace::NoDomain => vec![GroupKey::NoDomain.persisted()],
+    };
+    keys.extend(
+        host.tags
+            .iter()
+            .map(|t| GroupKey::Tag(t.key.clone()).persisted()),
+    );
+    keys
+}
+
 /// Groups `shown` (hosts of `inventory`, in display order). Tag labels use the spelling
 /// first seen in config order. Empty groups are left out. [`Grouping::None`] gives no
 /// groups.

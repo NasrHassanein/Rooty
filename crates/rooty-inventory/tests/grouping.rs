@@ -4,7 +4,9 @@
 mod common;
 
 use common::{fixtures, from_text, reference};
-use rooty_inventory::grouping::{DomainPlace, GroupKey, GroupNode, domain_place, group};
+use rooty_inventory::grouping::{
+    DomainPlace, GroupKey, GroupNode, domain_place, group, host_group_keys,
+};
 use rooty_settings::settings::Grouping;
 
 fn ids(node: &GroupNode) -> Vec<&str> {
@@ -209,4 +211,27 @@ fn group_keys_round_trip_through_their_persisted_form() {
     }
     assert_eq!(GroupKey::Tag("prod".into()).persisted(), "tag:prod");
     assert_eq!(GroupKey::parse("bogus"), None);
+}
+
+#[test]
+fn a_hosts_group_keys_run_from_the_deepest_domain_to_its_tags() {
+    let inv = from_text(
+        "Host web\n  HostName web.eu.example.com\n  #rooty:tags prod, Edge\n\
+         Host plain\n  HostName 10.0.0.9\n\
+         Host single\n  HostName intranet\n  #rooty:tags lab\n",
+    );
+    assert_eq!(
+        host_group_keys(inv.get("web").unwrap()),
+        [
+            "domain:eu.example.com",
+            "domain:example.com",
+            "tag:prod",
+            "tag:edge"
+        ]
+    );
+    assert_eq!(host_group_keys(inv.get("plain").unwrap()), ["ip"]);
+    assert_eq!(
+        host_group_keys(inv.get("single").unwrap()),
+        ["nodomain", "tag:lab"]
+    );
 }

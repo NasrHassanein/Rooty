@@ -67,6 +67,20 @@ pub fn relaxed(policy: HostKeyPolicy) -> bool {
     policy != HostKeyPolicy::Strict
 }
 
+impl Failure {
+    /// The reason as shown: for a connection failure the unreachable hop is named
+    /// (`127.0.0.1:2299: Connection refused`), otherwise `ssh`'s last line.
+    #[must_use]
+    pub fn describe(&self) -> String {
+        match &self.hop {
+            Some(FailedHop::Connect { host, port, reason }) => format!("{host}:{port}: {reason}"),
+            Some(FailedHop::Resolve { host }) => format!("cannot resolve {host}"),
+            Some(FailedHop::Forward { reason }) if self.reason.is_empty() => reason.clone(),
+            Some(FailedHop::Forward { .. }) | None => self.reason.clone(),
+        }
+    }
+}
+
 fn text(bytes: &[u8]) -> String {
     String::from_utf8_lossy(bytes).into_owned()
 }

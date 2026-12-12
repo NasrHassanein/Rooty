@@ -55,6 +55,19 @@ pub fn session_command(
     cmd.session(&host.id, host.effective.server_alive_interval)
 }
 
+/// The `ssh` command of a metrics probe for `host` (FR-019–FR-023): never a prompt, no askpass,
+/// unknown keys refused unless the host's own config relaxes checking (FR-016c).
+#[must_use]
+pub fn probe_command(host: &Host, ctx: &ConnectContext) -> SshCommand {
+    SshCommand::new(ctx.sandbox.clone())
+        .program(&ctx.ssh_program)
+        .config_choice(&ctx.config_file, &ctx.default_config)
+        .probe(
+            &host.id,
+            rooty_metrics::probe::relaxed(host.host_key_policy),
+        )
+}
+
 /// [`session_command`] ready for the PTY.
 #[must_use]
 pub fn session_spawn(host: &Host, ctx: &ConnectContext, askpass: Option<&AskpassSession>) -> Spawn {

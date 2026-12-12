@@ -10,11 +10,12 @@ use rooty_inventory::search::SearchIndex;
 use rooty_inventory::sort::{SortInputs, sort_hosts};
 use rooty_inventory::view_state::ViewState;
 use rooty_inventory::{Host, Inventory};
-use rooty_settings::settings::ViewMode;
+use rooty_settings::settings::{SortKey, ViewMode};
 use rooty_sshconfig::Severity;
 
 use crate::config_watch::{Loaded, comparable};
 use crate::group_header::{Entry, entries};
+use crate::metrics_hub::Frame;
 
 /// Above this many hosts the overview shows the "Large config" label (FR-037).
 pub const LARGE_CONFIG: usize = 5_000;
@@ -88,6 +89,7 @@ pub struct OverviewModel {
     visible: Vec<usize>,
     entries: Vec<Entry>,
     last_connected: HashMap<String, u64>,
+    metrics: Frame,
 }
 
 impl std::fmt::Debug for OverviewModel {
@@ -112,6 +114,7 @@ impl OverviewModel {
             visible: Vec::new(),
             entries: Vec::new(),
             last_connected: HashMap::new(),
+            metrics: Frame::default(),
         }
     }
 
@@ -182,6 +185,34 @@ impl OverviewModel {
         self.update_view(|v| query.clone_into(&mut v.search_query));
     }
 
+    /// Takes the latest metrics. Returns whether the display order may have changed (the sort
+    /// depends on them), so the caller rebuilds its rows.
+    pub fn set_metrics(&mut self, frame: Frame) -> bool {
+        let was_on = !self.metrics.snapshots.is_empty();
+        self.metrics = frame;
+        let is_on = !self.metrics.snapshots.is_empty();
+        let sorted_by_metrics = matches!(self.view.sort, SortKey::Health | SortKey::Column(_))
+            && self.view.effective_sort(true) != self.view.effective_sort(false);
+        if sorted_by_metrics || was_on != is_on {
+            self.refresh();
+            return true;
+        }
+        false
+    }
+
+    /// The metrics shown now.
+    #[must_use]
+    pub fn metrics(&self) -> &Frame {
+        &self.metrics
+    }
+
+    /// Whether metrics are on for any visible host: metric columns and sort keys exist only
+    /// then (FR-008a, FR-010).
+    #[must_use]
+    pub fn metrics_on(&self) -> bool {
+        self.visible().iter().any(|h| self.metrics.is_on(&h.id))
+    }
+
     /// Visible hosts, in display order.
     #[must_use]
     pub fn visible(&self) -> Vec<&Host> {
@@ -228,18 +259,22 @@ impl OverviewModel {
         };
         let hosts = &loaded.inventory.hosts;
         let recency = &self.last_connected;
+        let metrics = &self.metrics;
         let searched = index.search(&self.view.search_query, |i| {
             recency.get(&hosts[i].id).copied()
         });
         self.visible = searched.unwrap_or_else(|| {
             let mut order: Vec<usize> = (0..hosts.len()).collect();
-            let key = self.view.effective_sort(false);
+            let key = self.view.effective_sort(!metrics.snapshots.is_empty());
             sort_hosts(
                 hosts,
                 &mut order,
                 key,
                 self.view.sort_descending,
-                &SortInputs::none(),
+                &SortInputs {
+                    health: &|h| metrics.health(&h.id),
+                    metric: &|h, c| metrics.metric(&h.id, c),
+                },
             );
             order
         });

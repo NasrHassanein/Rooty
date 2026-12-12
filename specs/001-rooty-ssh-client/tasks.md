@@ -225,8 +225,8 @@ description: "Task list for Rooty Desktop SSH Client"
 - [X] T120 [P] [US4] Scheduler tests (interval ≥ 10 s, override resolution, concurrency, spreading, stretching, battery doubling, low-power pause, 500-host cap, monotonic time, no burst after sleep or clock change) in `crates/rooty-metrics/tests/scheduler.rs` (FR-018, FR-018a, FR-020, FR-023, FR-023a, FR-024, FR-024a)
 - [X] T121 [P] [US4] Threshold tests (per metric 50–100, per-host overrides, no group scope, triggering metric named) in `crates/rooty-metrics/tests/thresholds.rs` (FR-025)
 - [X] T122 [P] [US4] Tests for power-state detection fallbacks (unknown → AC, no low-power) in `crates/rooty-app/tests/power.rs` (FR-024a; research R22)
-- [ ] T123 [P] [US4] View-model tests for metric display on cards, rows, details, state labels, "updated X ago", and the status summary text in `crates/rooty-app/tests/metrics_views.rs` (FR-010b, FR-019a, FR-022, FR-024a)
-- [ ] T124 [P] [US4] View-model tests for metrics controls (enable at global/group/host scope, 500-host refusal message, pause, per-host threshold overrides 50–100, no thresholds at group scope) in `crates/rooty-app/tests/metrics_controls.rs` (FR-018, FR-018a, FR-024, FR-025)
+- [X] T123 [P] [US4] View-model tests for metric display on cards, rows, details, state labels, "updated X ago", and the status summary text in `crates/rooty-app/tests/metrics_views.rs` (FR-010b, FR-019a, FR-022, FR-024a)
+- [X] T124 [P] [US4] View-model tests for metrics controls (enable at global/group/host scope, 500-host refusal message, pause, per-host threshold overrides 50–100, no thresholds at group scope) in `crates/rooty-app/tests/metrics_controls.rs` (FR-018, FR-018a, FR-024, FR-025)
 - [X] T125 [US4] Integration test for metrics against the sshd fixture incl. container stop/start and password-only host in `tests/integration/metrics.rs` (FR-021, FR-023; SC-005)
 
 ### Implementation for User Story 4
@@ -237,9 +237,9 @@ description: "Task list for Rooty Desktop SSH Client"
 - [X] T129 [US4] Implement the scheduler with overrides, concurrency, spreading, stretching notice, pause, power awareness, and 500-host cap in `crates/rooty-metrics/src/scheduler.rs` (FR-018, FR-018a, FR-020, FR-023a, FR-024, FR-024a; data-model.md `MetricsSetting.enabled`, `MetricsSetting.interval_secs`, `MetricsSetting.paused`, `MetricsSetting.power_saving`, `MetricsSetting.max_concurrent_probes`)
 - [X] T130 [P] [US4] Implement OS power-state detection in `crates/rooty-app/src/power.rs` (FR-024a; research R22)
 - [X] T131 [US4] Implement thresholds with per-host overrides in `crates/rooty-metrics/src/thresholds.rs` (FR-025; data-model.md `MetricsSetting.thresholds`)
-- [ ] T132 [US4] Render metrics on cards, list columns, and host details incl. labels and "updated X ago" in `crates/rooty-app/src/views/{host_card,host_list,host_details}.rs` (FR-019a, FR-022, FR-024a)
-- [ ] T133 [US4] Implement metrics controls (global, group, host enable; pause; threshold overrides in host details) in `crates/rooty-app/src/views/metrics_controls.rs` (FR-018, FR-018a, FR-024, FR-025)
-- [ ] T134 [US4] Implement the status-summary action and focusable status area in `crates/rooty-app/src/views/status_area.rs` (FR-010b; contracts/keyboard-shortcuts.md `metrics::AnnounceSummary`)
+- [X] T132 [US4] Render metrics on cards, list columns, and host details incl. labels and "updated X ago" in `crates/rooty-app/src/views/{host_card,host_list,host_details}.rs` (FR-019a, FR-022, FR-024a)
+- [X] T133 [US4] Implement metrics controls (global, group, host enable; pause; threshold overrides in host details) in `crates/rooty-app/src/views/metrics_controls.rs` (FR-018, FR-018a, FR-024, FR-025)
+- [X] T134 [US4] Implement the status-summary action and focusable status area in `crates/rooty-app/src/views/status_area.rs` (FR-010b; contracts/keyboard-shortcuts.md `metrics::AnnounceSummary`)
 
 **Checkpoint**: US4 complete — quickstart S4 passes
 

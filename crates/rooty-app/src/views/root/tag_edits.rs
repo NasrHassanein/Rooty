@@ -314,6 +314,7 @@ impl RootView {
                         };
                         this.overview
                             .update(cx, |o, cx| o.tag_renamed(from, to, cx));
+                        this.metrics_tag_renamed(from, to, cx);
                     }
                     Err(e) => this.tag_op_failed(e, window, cx),
                 }

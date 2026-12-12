@@ -18,8 +18,12 @@ use crate::host_details::{
 };
 use crate::host_history::HistoryRow;
 use crate::i18n::I18n;
+use crate::metrics_controls::Scope;
+use crate::metrics_display::DetailRow;
 use crate::views::host_card::host_key_marker;
 use crate::views::host_history::{self, OnClear};
+use crate::views::metrics_controls::{MetricsAction, Send as MetricsSend};
+use rooty_metrics::registry::MetricKind;
 
 /// What the root view adds to the details: history and saved secrets.
 pub struct DetailsExtras {
@@ -33,6 +37,28 @@ pub struct DetailsExtras {
     pub on_remove_secrets: Option<OnClear>,
 }
 
+/// One alert threshold of the host, and whether the host sets it itself (FR-025).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ThresholdLine {
+    /// The metric.
+    pub kind: MetricKind,
+    /// The threshold in force, percent.
+    pub value: u8,
+    /// The host overrides the global value.
+    pub overridden: bool,
+}
+
+/// The metrics part of the details.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct MetricsPanel {
+    /// Metrics are on for this host.
+    pub enabled: bool,
+    /// State, mode, last values and errors.
+    pub rows: Vec<DetailRow>,
+    /// The thresholds in force.
+    pub thresholds: Vec<ThresholdLine>,
+}
+
 /// Where the host comes from and what the root view adds.
 pub struct DetailsContext {
     /// The SSH config file in use.
@@ -43,6 +69,10 @@ pub struct DetailsContext {
     pub os_user: String,
     /// History and saved secrets.
     pub extras: DetailsExtras,
+    /// Metrics state and thresholds.
+    pub metrics: MetricsPanel,
+    /// Receives the threshold controls' requests.
+    pub on_metrics: Option<MetricsSend>,
 }
 
 /// The details content (lives inside the sheet).
@@ -54,9 +84,98 @@ pub struct HostDetailsView {
     i18n: Rc<I18n>,
     ssh_g: SshG,
     extras: DetailsExtras,
+    metrics: MetricsPanel,
+    on_metrics: Option<MetricsSend>,
 }
 
 impl HostDetailsView {
+    /// New metrics state: the section is redrawn.
+    pub fn set_metrics(&mut self, panel: MetricsPanel, cx: &mut Context<Self>) {
+        if self.metrics != panel {
+            self.metrics = panel;
+            cx.notify();
+        }
+    }
+
+    fn metrics_section(&self, i18n: &I18n) -> Option<gpui::AnyElement> {
+        if !self.metrics.enabled && self.metrics.rows.is_empty() {
+            return None;
+        }
+        let mut section = div()
+            .id("details-metrics")
+            .role(Role::Group)
+            .aria_label(SharedString::from(i18n.tr("details-metrics-title", &[])))
+            .flex()
+            .flex_col()
+            .gap_1()
+            .child(
+                div()
+                    .font_weight(gpui::FontWeight::SEMIBOLD)
+                    .child(i18n.tr("details-metrics-title", &[])),
+            );
+        for (i, r) in self.metrics.rows.iter().enumerate() {
+            section = section.child(row(i18n.tr(r.label_id, &[]), r.value.clone(), i));
+        }
+        for (i, t) in self.metrics.thresholds.iter().enumerate() {
+            section = section.child(self.threshold_row(*t, i, i18n));
+        }
+        Some(section.into_any_element())
+    }
+
+    fn threshold_row(&self, t: ThresholdLine, i: usize, i18n: &I18n) -> gpui::AnyElement {
+        let metric = i18n.tr(t.kind.label_id(), &[]);
+        let mut value = i18n.tr_text(
+            "metrics-threshold-line",
+            &[("metric", metric.clone()), ("value", t.value.to_string())],
+        );
+        if !t.overridden {
+            value = format!("{value} {}", i18n.tr("metrics-threshold-default", &[]));
+        }
+        let host = self.host.id.clone();
+        let button = |id: &'static str, label: String, spoken: String, to: Option<i64>| {
+            let (send, host) = (self.on_metrics.clone(), host.clone());
+            Button::new((id, i))
+                .label(SharedString::from(label))
+                .accessibility_label(SharedString::from(spoken))
+                .on_click(move |_, window, cx| {
+                    if let Some(send) = &send {
+                        send(
+                            MetricsAction::SetThreshold(Scope::Host(host.clone()), t.kind, to),
+                            window,
+                            cx,
+                        );
+                    }
+                })
+        };
+        let value_now = i64::from(t.value);
+        let mut line = div().flex().items_center().gap_2().text_sm().child(value);
+        if t.value > 50 {
+            line = line.child(button(
+                "threshold-down",
+                i18n.tr("metrics-threshold-down", &[]),
+                i18n.tr_text("metrics-threshold-lower", &[("metric", metric.clone())]),
+                Some(value_now - 5),
+            ));
+        }
+        if t.value < 100 {
+            line = line.child(button(
+                "threshold-up",
+                i18n.tr("metrics-threshold-up", &[]),
+                i18n.tr_text("metrics-threshold-raise", &[("metric", metric.clone())]),
+                Some((value_now + 5).min(100)),
+            ));
+        }
+        if t.overridden {
+            line = line.child(button(
+                "threshold-reset",
+                i18n.tr("metrics-threshold-reset-short", &[]),
+                i18n.tr_text("metrics-threshold-reset", &[("metric", metric)]),
+                None,
+            ));
+        }
+        line.into_any_element()
+    }
+
     fn run_ssh_g(&mut self, cx: &mut Context<Self>) {
         if self.ssh_g == SshG::Running {
             return;
@@ -209,6 +328,7 @@ impl Render for HostDetailsView {
                 ),
         );
         let ssh_g = self.ssh_g_section(&i18n, cx);
+        body = body.children(self.metrics_section(&i18n));
         body.child(ssh_g)
             .child(
                 div()
@@ -234,7 +354,13 @@ impl Render for HostDetailsView {
 }
 
 /// Opens the details sheet for `host`.
-pub fn open(host: Host, ctx: DetailsContext, i18n: &Rc<I18n>, window: &mut Window, cx: &mut App) {
+pub fn open(
+    host: Host,
+    ctx: DetailsContext,
+    i18n: &Rc<I18n>,
+    window: &mut Window,
+    cx: &mut App,
+) -> Entity<HostDetailsView> {
     let title = SharedString::from(host.id.clone());
     let view: Entity<HostDetailsView> = cx.new(|_| HostDetailsView {
         host,
@@ -244,7 +370,10 @@ pub fn open(host: Host, ctx: DetailsContext, i18n: &Rc<I18n>, window: &mut Windo
         i18n: Rc::clone(i18n),
         ssh_g: SshG::NotRun,
         extras: ctx.extras,
+        metrics: ctx.metrics,
+        on_metrics: ctx.on_metrics,
     });
+    let shown = view.clone();
     window.open_sheet(cx, move |sheet, _, _| {
         sheet.title(title.clone()).size(px(520.)).child(
             div()
@@ -253,4 +382,5 @@ pub fn open(host: Host, ctx: DetailsContext, i18n: &Rc<I18n>, window: &mut Windo
                 .child(view.clone()),
         )
     });
+    shown
 }

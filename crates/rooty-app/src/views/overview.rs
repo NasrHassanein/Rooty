@@ -22,15 +22,22 @@ use gpui_component::{
 };
 use rooty_inventory::grouping::GroupKey;
 use rooty_inventory::view_state::ViewState;
-use rooty_settings::settings::{ColumnId, Grouping, SortKey, ViewMode, ViewSettings};
+use rooty_settings::settings::{
+    ColumnId, Grouping, MetricsSettings, SortKey, ViewMode, ViewSettings,
+};
 
 use crate::config_watch::Loaded;
 use crate::group_header::{Entry, HeaderRow, Item, Nav, layout, navigate};
 use crate::i18n::I18n;
+use crate::metrics_controls::Scope;
 use crate::overview::{EmptyState, OverviewModel, ProblemRow, display_path, move_visible_column};
 use crate::views::group_header::{self as header_view, HEADER_HEIGHT};
-use crate::views::host_card::{self, CARD_HEIGHT, CARD_WIDTH};
+use crate::views::host_card::{self, CARD_WIDTH, card_height};
 use crate::views::host_list::{HostTable, TableRow, column_title_id};
+use crate::views::metrics_controls::{
+    MetricsAction, Send as MetricsSend, scope_items, toolbar_items,
+};
+use rooty_metrics::state::Snapshot;
 
 /// What the overview reports to its owner.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -49,6 +56,17 @@ pub enum OverviewEvent {
     RenameTag(String),
     /// Delete this tag from every host (FR-013b).
     DeleteTag(String),
+    /// A metrics control was used (FR-018, FR-024, FR-025).
+    Metrics(MetricsAction),
+}
+
+/// An action sender for the metrics menu items that emits [`OverviewEvent::Metrics`].
+#[must_use]
+pub fn metrics_sender(me: &WeakEntity<OverviewView>) -> MetricsSend {
+    let me = me.clone();
+    Rc::new(move |action: MetricsAction, _: &mut Window, cx: &mut App| {
+        let _ = me.update(cx, |_, cx| cx.emit(OverviewEvent::Metrics(action)));
+    })
 }
 
 /// A context-menu item that sends `event` from the overview.
@@ -62,28 +80,66 @@ fn emit_item(label: String, me: &WeakEntity<OverviewView>, event: OverviewEvent)
     )
 }
 
-/// The context menu of a host: connect, details, edit tags.
+/// The context menu of a host: connect, details, edit tags, metrics. `key_changed` offers
+/// "check host key again" for a host whose probes are paused (FR-016b).
 pub fn host_menu(
     menu: PopupMenu,
     me: &WeakEntity<OverviewView>,
     id: String,
+    metrics: &MetricsSettings,
+    key_changed: bool,
     i18n: &I18n,
 ) -> PopupMenu {
-    menu.item(emit_item(
-        i18n.tr("host-menu-connect", &[]),
-        me,
-        OverviewEvent::Connect(id.clone()),
-    ))
-    .item(emit_item(
-        i18n.tr("host-menu-details", &[]),
-        me,
-        OverviewEvent::OpenDetails(id.clone()),
-    ))
-    .item(emit_item(
-        i18n.tr("host-menu-edit-tags", &[]),
-        me,
-        OverviewEvent::EditTags(id),
-    ))
+    let mut menu = menu
+        .item(emit_item(
+            i18n.tr("host-menu-connect", &[]),
+            me,
+            OverviewEvent::Connect(id.clone()),
+        ))
+        .item(emit_item(
+            i18n.tr("host-menu-details", &[]),
+            me,
+            OverviewEvent::OpenDetails(id.clone()),
+        ))
+        .item(emit_item(
+            i18n.tr("host-menu-edit-tags", &[]),
+            me,
+            OverviewEvent::EditTags(id.clone()),
+        ));
+    if key_changed {
+        menu = menu.item(emit_item(
+            i18n.tr("metrics-check-again", &[]),
+            me,
+            OverviewEvent::Metrics(MetricsAction::CheckAgain(id.clone())),
+        ));
+    }
+    scope_items(menu, metrics, &Scope::Host(id), &metrics_sender(me), i18n)
+}
+
+/// The context menu of a group header: rename or delete the tag everywhere (tag groups), and
+/// the group's metrics setting.
+pub fn group_menu(
+    menu: PopupMenu,
+    me: &WeakEntity<OverviewView>,
+    key: &GroupKey,
+    tag: Option<String>,
+    metrics: &MetricsSettings,
+    i18n: &I18n,
+) -> PopupMenu {
+    let menu = match tag {
+        Some(name) => tag_menu(menu, me, name, i18n),
+        None => menu,
+    };
+    if matches!(key, GroupKey::Untagged) {
+        return menu;
+    }
+    scope_items(
+        menu,
+        metrics,
+        &Scope::Group(key.persisted()),
+        &metrics_sender(me),
+        i18n,
+    )
 }
 
 /// The context menu of a tag group: rename or delete the tag everywhere.
@@ -143,6 +199,7 @@ pub struct OverviewView {
     selected: usize,
     cards_per_row: usize,
     problems_open: bool,
+    metrics_settings: Rc<MetricsSettings>,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -197,6 +254,7 @@ impl OverviewView {
             selected: 0,
             cards_per_row: 1,
             problems_open: false,
+            metrics_settings: Rc::new(MetricsSettings::default()),
             _subscriptions: subscriptions,
         };
         me.sync_table(cx);
@@ -228,6 +286,35 @@ impl OverviewView {
         self.selected = self
             .selected
             .min(self.model.visible().len().saturating_sub(1));
+        self.sync_table(cx);
+        cx.notify();
+    }
+
+    /// The metrics settings, for the check marks of the metrics menus.
+    pub fn set_metrics_settings(&mut self, settings: MetricsSettings, cx: &mut Context<Self>) {
+        self.metrics_settings = Rc::new(settings);
+        cx.notify();
+    }
+
+    /// The metrics settings the menus show.
+    #[must_use]
+    pub fn metrics_settings(&self) -> Rc<MetricsSettings> {
+        Rc::clone(&self.metrics_settings)
+    }
+
+    /// The latest metrics: updates cards, rows and the sort order.
+    pub fn set_metrics(&mut self, frame: crate::metrics_hub::Frame, cx: &mut Context<Self>) {
+        let same_hosts = self
+            .model
+            .metrics()
+            .snapshots
+            .keys()
+            .eq(frame.snapshots.keys());
+        self.model.set_metrics(frame);
+        if !same_hosts {
+            // Rows with a metric area are taller: measure the cards again.
+            self.card_items.clear();
+        }
         self.sync_table(cx);
         cx.notify();
     }
@@ -349,9 +436,10 @@ impl OverviewView {
     /// Pushes the visible hosts and columns into the table.
     fn sync_table(&mut self, cx: &mut Context<Self>) {
         let layout = self.saved.active_layout();
-        let columns = ViewState::visible_columns(&layout, false);
+        let metrics_on = self.model.metrics_on();
+        let columns = ViewState::visible_columns(&layout, metrics_on);
         let view = self.model.view();
-        let sort = match view.effective_sort(false) {
+        let sort = match view.effective_sort(metrics_on) {
             SortKey::Column(c) => Some((c, view.sort_descending)),
             _ => None,
         };
@@ -376,7 +464,13 @@ impl OverviewView {
             }),
             Entry::Host { .. } => {
                 let host = self.model.entry_host(entry)?;
-                Some(TableRow::host(host, columns, &self.os_user, &self.i18n))
+                Some(TableRow::host(
+                    host,
+                    columns,
+                    &self.os_user,
+                    self.model.metrics(),
+                    &self.i18n,
+                ))
             }
         }
     }
@@ -539,6 +633,7 @@ impl OverviewView {
                     )),
             );
         bar = bar.child(self.grouping_menu(cx));
+        bar = bar.child(self.metrics_menu(cx));
         bar = if list {
             bar.child(self.columns_menu(cx))
         } else {
@@ -562,6 +657,17 @@ impl OverviewView {
             );
         }
         bar
+    }
+
+    fn metrics_menu(&self, cx: &mut Context<Self>) -> impl IntoElement {
+        let me = cx.weak_entity();
+        let (settings, i18n) = (Rc::clone(&self.metrics_settings), Rc::clone(&self.i18n));
+        Button::new("metrics-menu")
+            .label(SharedString::from(self.i18n.tr("overview-metrics", &[])))
+            .ghost()
+            .dropdown_menu(move |menu, _, _| {
+                toolbar_items(menu, &settings, &metrics_sender(&me), &i18n)
+            })
     }
 
     fn grouping_menu(&self, cx: &mut Context<Self>) -> impl IntoElement {
@@ -598,14 +704,19 @@ impl OverviewView {
 
     fn sort_menu(&self, cx: &mut Context<Self>) -> impl IntoElement {
         let me = cx.weak_entity();
-        let current = self.model.view().effective_sort(false);
-        let items: Vec<(SharedString, SortKey)> = [
+        let metrics_on = self.model.metrics_on();
+        let current = self.model.view().effective_sort(metrics_on);
+        let mut keys = vec![
             ("overview-sort-alias", SortKey::Alias),
             ("overview-sort-hostname", SortKey::Hostname),
-        ]
-        .into_iter()
-        .map(|(id, k)| (SharedString::from(self.i18n.tr(id, &[])), k))
-        .collect();
+        ];
+        if metrics_on {
+            keys.push(("overview-sort-health", SortKey::Health));
+        }
+        let items: Vec<(SharedString, SortKey)> = keys
+            .into_iter()
+            .map(|(id, k)| (SharedString::from(self.i18n.tr(id, &[])), k))
+            .collect();
         Button::new("sort-menu")
             .label(SharedString::from(self.i18n.tr("overview-sort", &[])))
             .ghost()
@@ -634,10 +745,11 @@ impl OverviewView {
 
     fn columns_menu(&self, cx: &mut Context<Self>) -> impl IntoElement {
         let me = cx.weak_entity();
+        let metrics_on = self.model.metrics_on();
         let layout = self.saved.active_layout();
         let columns: Vec<(ColumnId, SharedString, bool)> = ColumnId::ALL
             .iter()
-            .filter(|c| !crate::views::overview::is_metric(**c))
+            .filter(|c| metrics_on || !crate::views::overview::is_metric(**c))
             .map(|c| {
                 (
                     *c,
@@ -904,13 +1016,16 @@ impl OverviewView {
                 this.toggle_group(&key, cx);
             }))
             .child(content);
-        if let Some(name) = Self::tag_name(&h) {
-            let (me, i18n) = (cx.weak_entity(), Rc::clone(&self.i18n));
-            return row
-                .context_menu(move |menu, _, _| tag_menu(menu, &me, name.clone(), &i18n))
-                .into_any_element();
-        }
-        row.into_any_element()
+        let (me, i18n) = (cx.weak_entity(), Rc::clone(&self.i18n));
+        let (group, tag, metrics) = (
+            h.key.clone(),
+            Self::tag_name(&h),
+            Rc::clone(&self.metrics_settings),
+        );
+        row.context_menu(move |menu, _, _| {
+            group_menu(menu, &me, &group, tag.clone(), &metrics, &i18n)
+        })
+        .into_any_element()
     }
 
     fn card_row(
@@ -920,18 +1035,42 @@ impl OverviewView {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let me = cx.weak_entity();
+        let frame = self.model.metrics();
+        // Cards of a row share the height of the tallest, so the grid stays aligned.
+        let cards: Vec<Option<crate::metrics_display::CardMetrics>> = range
+            .clone()
+            .map(|i| {
+                let host = self.model.entry_host(i)?;
+                let snap = frame.get(&host.id)?;
+                crate::metrics_display::card_metrics(snap, frame.now, &self.i18n)
+            })
+            .collect();
+        let tallest = card_height(cards.iter().any(Option::is_some));
         let mut row = div()
             .id(("card-row", ix))
-            .h(px(CARD_HEIGHT + GAP))
+            .h(px(tallest + GAP))
             .flex()
             .gap(px(GAP));
-        for i in range {
+        for (n, i) in range.enumerate() {
             let Some(host) = self.model.entry_host(i) else {
                 continue;
             };
             let id = host.id.clone();
-            let card = host_card::render(host, &self.os_user, &self.i18n, i == self.selected, cx);
+            let card = host_card::render(
+                host,
+                &self.os_user,
+                cards[n].as_ref(),
+                &self.i18n,
+                i == self.selected,
+                cx,
+            );
             let (me, i18n) = (me.clone(), Rc::clone(&self.i18n));
+            let metrics = Rc::clone(&self.metrics_settings);
+            let key_changed = self
+                .model
+                .metrics()
+                .get(&id)
+                .is_some_and(Snapshot::probes_paused);
             row = row.child(
                 div()
                     .id(("card", i))
@@ -949,7 +1088,9 @@ impl OverviewView {
                             cx.notify();
                         }),
                     )
-                    .context_menu(move |menu, _, _| host_menu(menu, &me, id.clone(), &i18n))
+                    .context_menu(move |menu, _, _| {
+                        host_menu(menu, &me, id.clone(), &metrics, key_changed, &i18n)
+                    })
                     .child(card),
             );
         }
