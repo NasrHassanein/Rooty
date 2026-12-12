@@ -2,6 +2,8 @@
 
 use std::collections::BTreeSet;
 
+use crate::grouping::GroupKey;
+use crate::tag::rename_persisted;
 use rooty_settings::settings::{ColumnId, ColumnLayout, Grouping, SortKey, ViewMode, ViewSettings};
 
 /// Metric columns: shown only when metrics are on for a visible host.
@@ -57,6 +59,32 @@ impl ViewState {
         v.active_column_layout
             .clone_from(&self.active_column_layout);
         v.collapsed_groups = self.collapsed_groups.iter().cloned().collect();
+    }
+
+    /// Whether the group is collapsed.
+    #[must_use]
+    pub fn is_collapsed(&self, key: &GroupKey) -> bool {
+        self.collapsed_groups.contains(&key.persisted())
+    }
+
+    /// Collapses or expands a group; returns whether it is now collapsed (FR-014).
+    pub fn toggle_group(&mut self, key: &GroupKey) -> bool {
+        let k = key.persisted();
+        if self.collapsed_groups.remove(&k) {
+            false
+        } else {
+            self.collapsed_groups.insert(k);
+            true
+        }
+    }
+
+    /// A tag was renamed (`to = Some`) or deleted: its collapsed state follows (FR-013b).
+    pub fn rename_tag(&mut self, from: &str, to: Option<&str>) {
+        let mut keys: Vec<String> = std::mem::take(&mut self.collapsed_groups)
+            .into_iter()
+            .collect();
+        rename_persisted(&mut keys, from, to);
+        self.collapsed_groups = keys.into_iter().collect();
     }
 
     /// A column header was activated: sort by it, or reverse if it is already the key.

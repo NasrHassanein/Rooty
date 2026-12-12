@@ -10,13 +10,15 @@ use gpui::{
     div, px,
 };
 use gpui_component::ActiveTheme as _;
+use gpui_component::menu::PopupMenu;
 use gpui_component::table::{Column, ColumnSort, TableDelegate, TableState};
 use rooty_inventory::Host;
+use rooty_inventory::grouping::GroupKey;
 use rooty_settings::settings::{ColumnId, limits};
 
 use crate::i18n::I18n;
 use crate::views::host_card::{host_key_marker, tags_text};
-use crate::views::overview::OverviewView;
+use crate::views::overview::{OverviewView, host_menu, tag_menu};
 
 /// Fluent id of a column's title.
 #[must_use]
@@ -44,6 +46,43 @@ pub fn cell_text(host: &Host, column: ColumnId, os_user: &str, i18n: &I18n) -> S
     }
 }
 
+/// One table row.
+#[derive(Debug, Clone)]
+pub enum TableRow {
+    /// A group header (FR-011): its text spans the first column.
+    Header {
+        /// The group.
+        key: GroupKey,
+        /// The tag's display name (tag groups only), for its menu.
+        tag: Option<String>,
+        /// Text of the first cell.
+        text: SharedString,
+        /// What a screen reader says for the row.
+        spoken: SharedString,
+    },
+    /// A host.
+    Host {
+        /// Host id.
+        id: String,
+        /// Cells, one per visible column.
+        cells: Vec<SharedString>,
+    },
+}
+
+impl TableRow {
+    /// A host row for `columns`.
+    #[must_use]
+    pub fn host(host: &Host, columns: &[ColumnId], os_user: &str, i18n: &I18n) -> Self {
+        Self::Host {
+            id: host.id.clone(),
+            cells: columns
+                .iter()
+                .map(|c| SharedString::from(cell_text(host, *c, os_user, i18n)))
+                .collect(),
+        }
+    }
+}
+
 /// Table rows and columns for the current view.
 pub struct HostTable {
     overview: WeakEntity<OverviewView>,
@@ -51,7 +90,7 @@ pub struct HostTable {
     columns: Vec<ColumnId>,
     widths: BTreeMap<ColumnId, u32>,
     sort: Option<(ColumnId, bool)>,
-    rows: Vec<Vec<SharedString>>,
+    rows: Vec<TableRow>,
     empty: SharedString,
 }
 
@@ -73,26 +112,23 @@ impl HostTable {
     /// Replaces the content; the caller then refreshes the table state.
     pub fn set(
         &mut self,
-        hosts: &[&Host],
+        rows: Vec<TableRow>,
         columns: Vec<ColumnId>,
         widths: BTreeMap<ColumnId, u32>,
         sort: Option<(ColumnId, bool)>,
-        os_user: &str,
         empty: SharedString,
     ) {
-        self.rows = hosts
-            .iter()
-            .map(|h| {
-                columns
-                    .iter()
-                    .map(|c| SharedString::from(cell_text(h, *c, os_user, &self.i18n)))
-                    .collect()
-            })
-            .collect();
+        self.rows = rows;
         self.columns = columns;
         self.widths = widths;
         self.sort = sort;
         self.empty = empty;
+    }
+
+    /// The row at `ix`.
+    #[must_use]
+    pub fn row(&self, ix: usize) -> Option<&TableRow> {
+        self.rows.get(ix)
     }
 
     /// Visible columns, in order.
@@ -159,11 +195,54 @@ impl TableDelegate for HostTable {
         _: &mut Window,
         _: &mut Context<TableState<Self>>,
     ) -> impl IntoElement {
-        div().truncate().child(self.rows[row_ix][col_ix].clone())
+        match &self.rows[row_ix] {
+            TableRow::Header { text, .. } if col_ix == 0 => div()
+                .font_weight(gpui::FontWeight::SEMIBOLD)
+                .whitespace_nowrap()
+                .child(text.clone()),
+            TableRow::Header { .. } => div(),
+            TableRow::Host { cells, .. } => div().truncate().child(cells[col_ix].clone()),
+        }
     }
 
     fn cell_label(&self, row_ix: usize, col_ix: usize, _: &App) -> Option<SharedString> {
-        self.rows.get(row_ix)?.get(col_ix).cloned()
+        match self.rows.get(row_ix)? {
+            TableRow::Header { text, .. } => (col_ix == 0).then(|| text.clone()),
+            TableRow::Host { cells, .. } => cells.get(col_ix).cloned(),
+        }
+    }
+
+    fn row_label(&self, row_ix: usize, cx: &App) -> Option<SharedString> {
+        match self.rows.get(row_ix)? {
+            TableRow::Header { spoken, .. } => Some(spoken.clone()),
+            TableRow::Host { cells, .. } => {
+                let _ = cx;
+                let text: Vec<&str> = cells
+                    .iter()
+                    .map(SharedString::as_ref)
+                    .filter(|t| !t.is_empty())
+                    .collect();
+                (!text.is_empty()).then(|| SharedString::from(text.join(", ")))
+            }
+        }
+    }
+
+    fn context_menu(
+        &mut self,
+        row_ix: usize,
+        menu: PopupMenu,
+        _: &mut Window,
+        _: &mut Context<TableState<Self>>,
+    ) -> PopupMenu {
+        match self.rows.get(row_ix) {
+            Some(TableRow::Host { id, .. }) => {
+                host_menu(menu, &self.overview, id.clone(), &self.i18n)
+            }
+            Some(TableRow::Header {
+                tag: Some(name), ..
+            }) => tag_menu(menu, &self.overview, name.clone(), &self.i18n),
+            _ => menu,
+        }
     }
 
     fn render_empty(

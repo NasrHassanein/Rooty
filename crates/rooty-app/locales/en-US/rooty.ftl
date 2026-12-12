@@ -389,3 +389,62 @@ terminal-review-line = { $text }, line { $line } of { $total }
 terminal-review-blank = blank
 terminal-review-edge = No more lines
 terminal-review-end = Review mode off
+
+## Grouping and tags (FR-011–FR-014)
+dialog-ok = OK
+overview-group = Group
+overview-group-none = No grouping
+overview-group-tags = By tag
+overview-group-domain = By domain
+group-untagged = Untagged
+group-ip-addresses = IP addresses
+group-no-domain = No domain
+group-header-expanded = { $name }, group, { $count ->
+    [one] 1 host
+   *[other] { $count } hosts
+  }, expanded
+group-header-collapsed = { $name }, group, { $count ->
+    [one] 1 host
+   *[other] { $count } hosts
+  }, collapsed
+host-menu-connect = Connect
+host-menu-details = Details
+host-menu-edit-tags = Edit tags…
+tag-menu-rename = Rename tag…
+tag-menu-delete = Delete tag…
+tag-editor-title = Tags for { $host }
+tag-editor-placeholder = Add tags, separated by commas
+tag-editor-add = Add
+tag-editor-save = Save
+tag-editor-current = Current tags
+tag-editor-none = No tags yet.
+tag-editor-remove = Remove tag { $tag }
+tag-editor-suggestions = Used on other hosts:
+tag-editor-mixed-block = This host's Host line also has wildcard patterns. Tags will apply only to { $names }; hosts matched by the wildcards are not affected.
+tag-error-empty = Enter a tag name.
+tag-error-too-long = Tags can be at most 64 characters long.
+tag-error-bad-char = Tags cannot contain commas or line breaks.
+tag-error-duplicate = This host already has that tag.
+tag-not-saved-title = Tag change not saved
+tag-not-saved = The tag change was not saved: { $reason } The hosts were read again from the config.
+tag-reason-changed = the file was changed by another program since Rooty read it.
+tag-reason-read-only = the file is read-only.
+tag-reason-not-editable = this host's block cannot be edited.
+tag-rename-title = Rename tag “{ $tag }”
+tag-rename-hint = The tag is renamed on every host, in every config file.
+tag-rename-ok = Rename
+tag-delete-title = Delete tag “{ $tag }”?
+tag-delete-body = “{ $tag }” is removed from { $count ->
+    [one] 1 host
+   *[other] { $count } hosts
+  }, in every config file. The hosts stay in your config.
+tag-delete-ok = Delete tag
+tag-op-blocked-title = Tag not changed
+tag-op-blocked = Nothing was changed, because these files cannot be written right now:
+tag-op-failed-title = Tag change failed
+tag-op-failed = Writing { $file } failed: { $reason }
+tag-op-restored = { $count ->
+    [one] 1 file already changed was put back as it was.
+   *[other] { $count } files already changed were put back as they were.
+  }
+tag-op-review = These files were changed by another program after Rooty wrote them, so they were left as they are. Each one's copy from before the change is shown next to it:

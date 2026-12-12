@@ -5,6 +5,7 @@
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
+use rooty_inventory::grouping::group;
 use rooty_inventory::search::SearchIndex;
 use rooty_inventory::sort::{SortInputs, sort_hosts};
 use rooty_inventory::view_state::ViewState;
@@ -13,6 +14,7 @@ use rooty_settings::settings::ViewMode;
 use rooty_sshconfig::Severity;
 
 use crate::config_watch::{Loaded, comparable};
+use crate::group_header::{Entry, entries};
 
 /// Above this many hosts the overview shows the "Large config" label (FR-037).
 pub const LARGE_CONFIG: usize = 5_000;
@@ -84,6 +86,7 @@ pub struct OverviewModel {
     index: Option<SearchIndex>,
     view: ViewState,
     visible: Vec<usize>,
+    entries: Vec<Entry>,
     last_connected: HashMap<String, u64>,
 }
 
@@ -107,6 +110,7 @@ impl OverviewModel {
             index: None,
             view,
             visible: Vec::new(),
+            entries: Vec::new(),
             last_connected: HashMap::new(),
         }
     }
@@ -130,6 +134,7 @@ impl OverviewModel {
         self.loaded = None;
         self.index = None;
         self.visible.clear();
+        self.entries.clear();
     }
 
     /// The read config, once loaded.
@@ -185,8 +190,38 @@ impl OverviewModel {
         })
     }
 
-    /// Recomputes the visible hosts.
+    /// Headers and hosts in display order (FR-011); without grouping, the visible hosts.
+    #[must_use]
+    pub fn entries(&self) -> &[Entry] {
+        &self.entries
+    }
+
+    /// The host shown by entry `entry`, if it is a host.
+    #[must_use]
+    pub fn entry_host(&self, entry: usize) -> Option<&Host> {
+        match self.entries.get(entry)? {
+            Entry::Host { visible, .. } => {
+                let inv = self.inventory()?;
+                inv.hosts.get(*self.visible.get(*visible)?)
+            }
+            Entry::Header(_) => None,
+        }
+    }
+
+    /// Recomputes the visible hosts and the grouped entries.
     fn refresh(&mut self) {
+        self.refresh_visible();
+        let Some(inv) = self.inventory() else {
+            self.entries.clear();
+            return;
+        };
+        let shown: Vec<&Host> = self.visible.iter().map(|&i| &inv.hosts[i]).collect();
+        let ids: Vec<&str> = shown.iter().map(|h| h.id.as_str()).collect();
+        let groups = group(inv, &shown, self.view.grouping);
+        self.entries = entries(&groups, &ids, &self.view);
+    }
+
+    fn refresh_visible(&mut self) {
         let (Some(loaded), Some(index)) = (&self.loaded, &mut self.index) else {
             self.visible.clear();
             return;

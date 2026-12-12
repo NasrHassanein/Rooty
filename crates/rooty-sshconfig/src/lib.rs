@@ -9,6 +9,9 @@ pub mod lexer;
 pub mod parser;
 pub mod pattern;
 pub mod resolve;
+pub mod tag_ops;
+pub mod tags;
+pub mod write;
 
 pub use include::{Block, BlockKind, ConfigSet, LineRef};
 pub use parser::{ConfigSource, Directive, Line, LineEnding, LineKind, ParseProblem, Severity};

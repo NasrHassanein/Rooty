@@ -3,6 +3,7 @@
 
 pub mod command_palette;
 pub mod dialogs;
+pub mod group_header;
 pub mod host_card;
 pub mod host_details;
 pub mod host_history;
@@ -15,6 +16,7 @@ pub mod settings;
 pub mod settings_credentials;
 pub mod settings_terminal;
 pub mod tabs;
+pub mod tag_editor;
 pub mod terminal_tab;
 pub mod theme;
 pub mod welcome;

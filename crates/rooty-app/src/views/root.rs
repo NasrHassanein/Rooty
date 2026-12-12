@@ -4,6 +4,7 @@
 mod launch_requests;
 mod restore_offer;
 mod sessions;
+mod tag_edits;
 
 use std::path::PathBuf;
 use std::time::{Instant, SystemTime};
@@ -343,6 +344,9 @@ impl RootView {
             OverviewEvent::ChooseConfig => self.choose_config(window, cx),
             OverviewEvent::OpenDetails(id) => self.open_details(id, window, cx),
             OverviewEvent::Connect(id) => self.connect(id, window, cx),
+            OverviewEvent::EditTags(id) => self.edit_tags(id, window, cx),
+            OverviewEvent::RenameTag(name) => self.rename_tag(name, window, cx),
+            OverviewEvent::DeleteTag(name) => self.delete_tag(name, window, cx),
         }
     }
 
@@ -579,6 +583,8 @@ impl RootView {
                         | "terminal::Copy"
                         | "terminal::Paste"
                         | "app::Settings"
+                        | "hosts::CycleGrouping"
+                        | "hosts::EditTags"
                 ),
             })
             .collect()
@@ -631,6 +637,14 @@ impl Render for RootView {
             .on_action(cx.listener(|this, _: &act::app::Quit, window, cx| this.quit(window, cx)))
             .on_action(cx.listener(|this, _: &act::app::Settings, window, cx| {
                 this.open_settings(window, cx);
+            }))
+            .on_action(cx.listener(|this, _: &act::hosts::CycleGrouping, _, cx| {
+                this.overview.update(cx, OverviewView::cycle_grouping);
+            }))
+            .on_action(cx.listener(|this, _: &act::hosts::EditTags, window, cx| {
+                if let Some(id) = this.overview.read(cx).selected_host() {
+                    this.edit_tags(&id, window, cx);
+                }
             }))
             .size_full()
             .relative()

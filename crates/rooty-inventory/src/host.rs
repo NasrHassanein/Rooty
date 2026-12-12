@@ -4,30 +4,11 @@ use std::collections::HashMap;
 use std::ops::RangeInclusive;
 use std::path::PathBuf;
 
+pub use crate::tag::Tag;
 use rooty_sshconfig::pattern::is_wildcard;
 use rooty_sshconfig::{
     BlockKind, ConfigSet, EffectiveSettings, HostKeyPolicy, LineKind, ParseProblem, Resolver,
 };
-
-/// A tag: display name plus the lower-case key used for equality and grouping.
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub struct Tag {
-    /// As first written.
-    pub name: String,
-    /// Lower-case name.
-    pub key: String,
-}
-
-impl Tag {
-    /// A tag from its display name.
-    #[must_use]
-    pub fn new(name: &str) -> Self {
-        Self {
-            name: name.to_owned(),
-            key: name.to_lowercase(),
-        }
-    }
-}
 
 /// Where a host is defined (tags are written there).
 #[derive(Debug, Clone, PartialEq, Eq)]

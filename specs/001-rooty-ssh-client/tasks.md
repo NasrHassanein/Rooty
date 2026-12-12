@@ -194,19 +194,19 @@ description: "Task list for Rooty Desktop SSH Client"
 
 ### Tests for User Story 3 (write first) ⚠️
 
-- [ ] T108 [P] [US3] Contract tests for tag comments (parse, normalize, write, mixed wildcard blocks, CRLF/BOM preserved) in `crates/rooty-sshconfig/tests/tag_contract.rs` (contracts/tag-comment.md; FR-013, FR-013c)
-- [ ] T109 [P] [US3] Tests for domain grouping with PSL, unlisted suffixes, IPs, and single-label names in `crates/rooty-inventory/tests/grouping.rs` (FR-011, FR-012)
-- [ ] T110 [P] [US3] Tests for tag writes: read-only and changed-on-disk refusal, symlink target written, backup created in `crates/rooty-sshconfig/tests/tag_write.rs` (FR-007, FR-007b, FR-013a)
-- [ ] T111 [P] [US3] Tests for multi-file rename/delete: pre-check blocks, rollback only of files matching what Rooty wrote, review notice for others, persisted tag keys renamed in `crates/rooty-sshconfig/tests/tag_ops.rs` (FR-013b)
-- [ ] T112 [P] [US3] View-model tests for group headers (collapse persistence) and the tag editor (validation, mixed-block warning) in `crates/rooty-app/tests/grouping_views.rs` (FR-013c, FR-014)
+- [X] T108 [P] [US3] Contract tests for tag comments (parse, normalize, write, mixed wildcard blocks, CRLF/BOM preserved) in `crates/rooty-sshconfig/tests/tag_contract.rs` (contracts/tag-comment.md; FR-013, FR-013c)
+- [X] T109 [P] [US3] Tests for domain grouping with PSL, unlisted suffixes, IPs, and single-label names in `crates/rooty-inventory/tests/grouping.rs` (FR-011, FR-012)
+- [X] T110 [P] [US3] Tests for tag writes: read-only and changed-on-disk refusal, symlink target written, backup created in `crates/rooty-sshconfig/tests/tag_write.rs` (FR-007, FR-007b, FR-013a)
+- [X] T111 [P] [US3] Tests for multi-file rename/delete: pre-check blocks, rollback only of files matching what Rooty wrote, review notice for others, persisted tag keys renamed in `crates/rooty-sshconfig/tests/tag_ops.rs` (FR-013b)
+- [X] T112 [P] [US3] View-model tests for group headers (collapse persistence) and the tag editor (validation, mixed-block warning) in `crates/rooty-app/tests/grouping_views.rs` (FR-013c, FR-014)
 
 ### Implementation for User Story 3
 
-- [ ] T113 [P] [US3] Implement the tag model and grouping (tags, untagged, domain tree) in `crates/rooty-inventory/src/{tag,grouping}.rs` (FR-011, FR-012; data-model.md `Tag.name`, `Tag.key`, `GroupNode.key`, `GroupNode.label`, `GroupNode.children`, `GroupNode.hosts`)
-- [ ] T114 [US3] Implement tag line edit and safe write with conflict and read-only checks in `crates/rooty-sshconfig/src/{tags,write}.rs` (FR-007, FR-013, FR-013a; data-model.md `ConfigSource.read_only`, `ConfigSource.content_hash`)
-- [ ] T115 [US3] Implement global tag rename/delete with written-hash rollback and the "Files need review" notice in `crates/rooty-sshconfig/src/tag_ops.rs` (FR-013b, FR-034)
-- [ ] T116 [US3] Implement group headers with collapse/expand persistence in `crates/rooty-app/src/views/group_header.rs` (FR-014; data-model.md `ViewState.collapsed_groups`)
-- [ ] T117 [US3] Implement the tag editor dialog in `crates/rooty-app/src/views/tag_editor.rs` (FR-013, FR-013c)
+- [X] T113 [P] [US3] Implement the tag model and grouping (tags, untagged, domain tree) in `crates/rooty-inventory/src/{tag,grouping}.rs` (FR-011, FR-012; data-model.md `Tag.name`, `Tag.key`, `GroupNode.key`, `GroupNode.label`, `GroupNode.children`, `GroupNode.hosts`)
+- [X] T114 [US3] Implement tag line edit and safe write with conflict and read-only checks in `crates/rooty-sshconfig/src/{tags,write}.rs` (FR-007, FR-013, FR-013a; data-model.md `ConfigSource.read_only`, `ConfigSource.content_hash`)
+- [X] T115 [US3] Implement global tag rename/delete with written-hash rollback and the "Files need review" notice in `crates/rooty-sshconfig/src/tag_ops.rs` (FR-013b, FR-034)
+- [X] T116 [US3] Implement group headers with collapse/expand persistence in `crates/rooty-app/src/views/group_header.rs` (FR-014; data-model.md `ViewState.collapsed_groups`)
+- [X] T117 [US3] Implement the tag editor dialog in `crates/rooty-app/src/views/tag_editor.rs` (FR-013, FR-013c)
 
 **Checkpoint**: US3 complete — quickstart S3 passes
 

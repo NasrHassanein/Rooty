@@ -8,26 +8,29 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 use gpui::{
-    App, AppContext as _, Context, Entity, EventEmitter, FocusHandle, InteractiveElement as _,
-    IntoElement, KeyDownEvent, ParentElement as _, Render, Role, ScrollStrategy, SharedString,
-    StatefulInteractiveElement as _, Styled as _, Subscription, UniformListScrollHandle, Window,
-    div, px, uniform_list,
+    AnyElement, App, AppContext as _, ClickEvent, Context, Entity, EventEmitter, FocusHandle,
+    InteractiveElement as _, IntoElement, KeyDownEvent, ListAlignment, ListState,
+    ParentElement as _, Render, Role, SharedString, StatefulInteractiveElement as _, Styled as _,
+    Subscription, WeakEntity, Window, div, list, px,
 };
 use gpui_component::{
     ActiveTheme as _, Selectable as _,
     button::{Button, ButtonVariants as _},
     input::{Input, InputEvent, InputState},
-    menu::{DropdownMenu as _, PopupMenuItem},
+    menu::{ContextMenuExt as _, DropdownMenu as _, PopupMenu, PopupMenuItem},
     table::{ColumnSort, DataTable, TableEvent, TableState},
 };
+use rooty_inventory::grouping::GroupKey;
 use rooty_inventory::view_state::ViewState;
-use rooty_settings::settings::{ColumnId, SortKey, ViewMode, ViewSettings};
+use rooty_settings::settings::{ColumnId, Grouping, SortKey, ViewMode, ViewSettings};
 
 use crate::config_watch::Loaded;
+use crate::group_header::{Entry, HeaderRow, Item, Nav, layout, navigate};
 use crate::i18n::I18n;
 use crate::overview::{EmptyState, OverviewModel, ProblemRow, display_path, move_visible_column};
+use crate::views::group_header::{self as header_view, HEADER_HEIGHT};
 use crate::views::host_card::{self, CARD_HEIGHT, CARD_WIDTH};
-use crate::views::host_list::{HostTable, column_title_id};
+use crate::views::host_list::{HostTable, TableRow, column_title_id};
 
 /// What the overview reports to its owner.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -40,6 +43,66 @@ pub enum OverviewEvent {
     OpenDetails(String),
     /// Open a session to this host (Enter, double-click; `hosts::Connect`).
     Connect(String),
+    /// Edit this host's tags (FR-013).
+    EditTags(String),
+    /// Rename this tag on every host (FR-013b).
+    RenameTag(String),
+    /// Delete this tag from every host (FR-013b).
+    DeleteTag(String),
+}
+
+/// A context-menu item that sends `event` from the overview.
+fn emit_item(label: String, me: &WeakEntity<OverviewView>, event: OverviewEvent) -> PopupMenuItem {
+    let me = me.clone();
+    PopupMenuItem::new(SharedString::from(label)).on_click(
+        move |_: &ClickEvent, _: &mut Window, cx: &mut App| {
+            let event = event.clone();
+            let _ = me.update(cx, |_, cx| cx.emit(event));
+        },
+    )
+}
+
+/// The context menu of a host: connect, details, edit tags.
+pub fn host_menu(
+    menu: PopupMenu,
+    me: &WeakEntity<OverviewView>,
+    id: String,
+    i18n: &I18n,
+) -> PopupMenu {
+    menu.item(emit_item(
+        i18n.tr("host-menu-connect", &[]),
+        me,
+        OverviewEvent::Connect(id.clone()),
+    ))
+    .item(emit_item(
+        i18n.tr("host-menu-details", &[]),
+        me,
+        OverviewEvent::OpenDetails(id.clone()),
+    ))
+    .item(emit_item(
+        i18n.tr("host-menu-edit-tags", &[]),
+        me,
+        OverviewEvent::EditTags(id),
+    ))
+}
+
+/// The context menu of a tag group: rename or delete the tag everywhere.
+pub fn tag_menu(
+    menu: PopupMenu,
+    me: &WeakEntity<OverviewView>,
+    name: String,
+    i18n: &I18n,
+) -> PopupMenu {
+    menu.item(emit_item(
+        i18n.tr("tag-menu-rename", &[]),
+        me,
+        OverviewEvent::RenameTag(name.clone()),
+    ))
+    .item(emit_item(
+        i18n.tr("tag-menu-delete", &[]),
+        me,
+        OverviewEvent::DeleteTag(name),
+    ))
 }
 
 /// Saves the layout dialog's input; `true` closes the dialog.
@@ -75,7 +138,8 @@ pub struct OverviewView {
     focus: FocusHandle,
     search: Entity<InputState>,
     table: Entity<TableState<HostTable>>,
-    cards_scroll: UniformListScrollHandle,
+    cards_list: ListState,
+    card_items: Vec<Item>,
     selected: usize,
     cards_per_row: usize,
     problems_open: bool,
@@ -128,7 +192,8 @@ impl OverviewView {
             focus,
             search,
             table,
-            cards_scroll: UniformListScrollHandle::new(),
+            cards_list: ListState::new(0, ListAlignment::Top, px(400.)),
+            card_items: Vec::new(),
             selected: 0,
             cards_per_row: 1,
             problems_open: false,
@@ -256,15 +321,22 @@ impl OverviewView {
                     cx,
                 );
             }
-            TableEvent::SelectRow(row) => self.selected = *row,
+            TableEvent::SelectRow(row) | TableEvent::RightClickedRow(Some(row)) => {
+                self.selected = *row;
+            }
             TableEvent::DoubleClickedRow(row) => self.open(*row, false, cx),
             _ => {}
         }
     }
 
     /// Enter or double-click: connect; with Alt: details.
-    fn open(&mut self, index: usize, details: bool, cx: &mut Context<Self>) {
-        if let Some(host) = self.model.visible().get(index) {
+    fn open(&mut self, entry: usize, details: bool, cx: &mut Context<Self>) {
+        if let Some(header) = self.header(entry) {
+            let key = header.key.clone();
+            self.toggle_group(&key, cx);
+            return;
+        }
+        if let Some(host) = self.model.entry_host(entry) {
             let id = host.id.clone();
             cx.emit(if details {
                 OverviewEvent::OpenDetails(id)
@@ -284,19 +356,77 @@ impl OverviewView {
             _ => None,
         };
         let empty = SharedString::from(self.empty_text().unwrap_or_default());
-        let hosts = self.model.visible();
-        let os_user = self.os_user.clone();
+        let rows: Vec<TableRow> = (0..self.model.entries().len())
+            .filter_map(|i| self.table_row(i, &columns))
+            .collect();
         self.table.update(cx, |t, cx| {
-            t.delegate_mut().set(
-                &hosts,
-                columns,
-                layout.widths.clone(),
-                sort,
-                &os_user,
-                empty,
-            );
+            t.delegate_mut()
+                .set(rows, columns, layout.widths.clone(), sort, empty);
             t.refresh(cx);
         });
+    }
+
+    fn table_row(&self, entry: usize, columns: &[ColumnId]) -> Option<TableRow> {
+        match self.model.entries().get(entry)? {
+            Entry::Header(h) => Some(TableRow::Header {
+                key: h.key.clone(),
+                tag: Self::tag_name(h),
+                text: SharedString::from(header_view::cell_text(h, &self.i18n)),
+                spoken: SharedString::from(h.spoken(&self.i18n)),
+            }),
+            Entry::Host { .. } => {
+                let host = self.model.entry_host(entry)?;
+                Some(TableRow::host(host, columns, &self.os_user, &self.i18n))
+            }
+        }
+    }
+
+    /// The display name of a tag group's tag.
+    fn tag_name(h: &HeaderRow) -> Option<String> {
+        matches!(h.key, GroupKey::Tag(_)).then(|| h.label.clone())
+    }
+
+    fn header(&self, entry: usize) -> Option<&HeaderRow> {
+        match self.model.entries().get(entry)? {
+            Entry::Header(h) => Some(h),
+            Entry::Host { .. } => None,
+        }
+    }
+
+    /// Collapses or expands a group; the state is saved (FR-014).
+    pub fn toggle_group(&mut self, key: &GroupKey, cx: &mut Context<Self>) {
+        self.change_view(
+            |v| {
+                v.toggle_group(key);
+            },
+            cx,
+        );
+    }
+
+    /// Next grouping: none → tags → domain → none (`hosts::CycleGrouping`).
+    pub fn cycle_grouping(&mut self, cx: &mut Context<Self>) {
+        self.selected = 0;
+        self.change_view(
+            |v| {
+                v.grouping = match v.grouping {
+                    Grouping::None => Grouping::Tags,
+                    Grouping::Tags => Grouping::Domain,
+                    Grouping::Domain => Grouping::None,
+                };
+            },
+            cx,
+        );
+    }
+
+    /// The selected host, if a host (not a header) is selected.
+    #[must_use]
+    pub fn selected_host(&self) -> Option<String> {
+        self.model.entry_host(self.selected).map(|h| h.id.clone())
+    }
+
+    /// A tag was renamed or deleted: collapsed state follows it (FR-013b).
+    pub fn tag_renamed(&mut self, from: &str, to: Option<&str>, cx: &mut Context<Self>) {
+        self.change_view(|v| v.rename_tag(from, to), cx);
     }
 
     fn empty_text(&self) -> Option<String> {
@@ -319,22 +449,30 @@ impl OverviewView {
     }
 
     fn on_key(&mut self, event: &KeyDownEvent, _: &mut Window, cx: &mut Context<Self>) {
+        let key = event.keystroke.key.as_str();
         if self.model.is_list() {
-            return; // the table handles its own keys
+            // The table moves the selection; Enter or Space on a header toggles it.
+            if matches!(key, "enter" | "space") && self.header(self.selected).is_some() {
+                cx.stop_propagation();
+                self.open(self.selected, false, cx);
+            }
+            return;
         }
-        let count = self.model.visible().len();
+        let count = self.model.entries().len();
         if count == 0 {
             return;
         }
-        let per_row = self.cards_per_row.max(1);
-        let next = match event.keystroke.key.as_str() {
-            "right" => (self.selected + 1).min(count - 1),
-            "left" => self.selected.saturating_sub(1),
-            "down" => (self.selected + per_row).min(count - 1),
-            "up" => self.selected.saturating_sub(per_row),
-            "home" => 0,
-            "end" => count - 1,
-            "enter" => {
+        let nav = match key {
+            "right" => Nav::Right,
+            "left" => Nav::Left,
+            "down" => Nav::Down,
+            "up" => Nav::Up,
+            "home" => Nav::Home,
+            "end" => Nav::End,
+            "enter" | "space" => {
+                if key == "space" && self.header(self.selected).is_none() {
+                    return;
+                }
                 self.open(self.selected, event.keystroke.modifiers.alt, cx);
                 cx.stop_propagation();
                 return;
@@ -342,9 +480,11 @@ impl OverviewView {
             _ => return,
         };
         cx.stop_propagation();
+        let next = navigate(&self.card_items, count, self.selected, nav);
         self.selected = next;
-        self.cards_scroll
-            .scroll_to_item(next / per_row, ScrollStrategy::Center);
+        if let Some(item) = crate::group_header::item_of(&self.card_items, next) {
+            self.cards_list.scroll_to_reveal_item(item);
+        }
         cx.notify();
     }
 
@@ -398,6 +538,7 @@ impl OverviewView {
                         cx,
                     )),
             );
+        bar = bar.child(self.grouping_menu(cx));
         bar = if list {
             bar.child(self.columns_menu(cx))
         } else {
@@ -421,6 +562,38 @@ impl OverviewView {
             );
         }
         bar
+    }
+
+    fn grouping_menu(&self, cx: &mut Context<Self>) -> impl IntoElement {
+        let me = cx.weak_entity();
+        let current = self.model.view().grouping;
+        let items: Vec<(SharedString, Grouping)> = [
+            ("overview-group-none", Grouping::None),
+            ("overview-group-tags", Grouping::Tags),
+            ("overview-group-domain", Grouping::Domain),
+        ]
+        .into_iter()
+        .map(|(id, g)| (SharedString::from(self.i18n.tr(id, &[])), g))
+        .collect();
+        Button::new("group-menu")
+            .label(SharedString::from(self.i18n.tr("overview-group", &[])))
+            .ghost()
+            .dropdown_menu(move |mut menu, _, _| {
+                for (label, g) in &items {
+                    let (me, g) = (me.clone(), *g);
+                    menu = menu.item(
+                        PopupMenuItem::new(label.clone())
+                            .checked(current == g)
+                            .on_click(move |_, _, cx| {
+                                let _ = me.update(cx, |this, cx| {
+                                    this.selected = 0;
+                                    this.change_view(|v| v.grouping = g, cx);
+                                });
+                            }),
+                    );
+                }
+                menu
+            })
     }
 
     fn sort_menu(&self, cx: &mut Context<Self>) -> impl IntoElement {
@@ -693,51 +866,94 @@ impl OverviewView {
         #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
         let per_row = (((width + GAP) / (CARD_WIDTH + GAP)).floor().max(1.0)) as usize;
         self.cards_per_row = per_row;
-        let count = self.model.visible().len();
-        let rows = count.div_ceil(per_row);
-        uniform_list(
-            "host-cards",
-            rows,
-            cx.processor(
-                move |this: &mut Self, range: std::ops::Range<usize>, _, cx| {
-                    let hosts = this.model.visible();
-                    range
-                        .map(|row| {
-                            let start = row * per_row;
-                            let end = (start + per_row).min(hosts.len());
-                            div()
-                                .id(row)
-                                .h(px(CARD_HEIGHT + GAP))
-                                .flex()
-                                .gap(px(GAP))
-                                .children((start..end).map(|i| {
-                                    let card = host_card::render(
-                                        hosts[i],
-                                        &this.os_user,
-                                        &this.i18n,
-                                        i == this.selected,
-                                        cx,
-                                    );
-                                    div()
-                                        .id(("card", i))
-                                        .on_click(cx.listener(
-                                            move |this, e: &gpui::ClickEvent, _, cx| {
-                                                this.selected = i;
-                                                if e.click_count() >= 2 {
-                                                    this.open(i, false, cx);
-                                                }
-                                                cx.notify();
-                                            },
-                                        ))
-                                        .child(card)
-                                }))
-                        })
-                        .collect()
-                },
-            ),
+        let items = layout(self.model.entries(), per_row);
+        if items != self.card_items {
+            self.cards_list.reset(items.len());
+            self.card_items = items;
+        }
+        list(
+            self.cards_list.clone(),
+            cx.processor(|this: &mut Self, ix: usize, _, cx| this.card_item(ix, cx)),
         )
-        .track_scroll(&self.cards_scroll)
         .flex_1()
+    }
+
+    fn card_item(&mut self, ix: usize, cx: &mut Context<Self>) -> AnyElement {
+        match self.card_items.get(ix).cloned() {
+            Some(Item::Header(entry)) => self.header_item(entry, cx),
+            Some(Item::Cards(range)) => self.card_row(ix, range, cx),
+            None => div().into_any_element(),
+        }
+    }
+
+    fn header_item(&mut self, entry: usize, cx: &mut Context<Self>) -> AnyElement {
+        let Some(h) = self.header(entry).cloned() else {
+            return div().into_any_element();
+        };
+        let content = header_view::render(&h, &self.i18n, entry == self.selected, cx);
+        let key = h.key.clone();
+        let row = div()
+            .id(("group", entry))
+            .role(Role::Button)
+            .aria_expanded(!h.collapsed)
+            .aria_level(h.depth + 1)
+            .aria_label(SharedString::from(h.spoken(&self.i18n)))
+            .h(px(HEADER_HEIGHT + 4.0))
+            .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                this.selected = entry;
+                this.toggle_group(&key, cx);
+            }))
+            .child(content);
+        if let Some(name) = Self::tag_name(&h) {
+            let (me, i18n) = (cx.weak_entity(), Rc::clone(&self.i18n));
+            return row
+                .context_menu(move |menu, _, _| tag_menu(menu, &me, name.clone(), &i18n))
+                .into_any_element();
+        }
+        row.into_any_element()
+    }
+
+    fn card_row(
+        &mut self,
+        ix: usize,
+        range: std::ops::Range<usize>,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let me = cx.weak_entity();
+        let mut row = div()
+            .id(("card-row", ix))
+            .h(px(CARD_HEIGHT + GAP))
+            .flex()
+            .gap(px(GAP));
+        for i in range {
+            let Some(host) = self.model.entry_host(i) else {
+                continue;
+            };
+            let id = host.id.clone();
+            let card = host_card::render(host, &self.os_user, &self.i18n, i == self.selected, cx);
+            let (me, i18n) = (me.clone(), Rc::clone(&self.i18n));
+            row = row.child(
+                div()
+                    .id(("card", i))
+                    .on_click(cx.listener(move |this, e: &ClickEvent, _, cx| {
+                        this.selected = i;
+                        if e.click_count() >= 2 {
+                            this.open(i, false, cx);
+                        }
+                        cx.notify();
+                    }))
+                    .on_mouse_down(
+                        gpui::MouseButton::Right,
+                        cx.listener(move |this, _, _, cx| {
+                            this.selected = i;
+                            cx.notify();
+                        }),
+                    )
+                    .context_menu(move |menu, _, _| host_menu(menu, &me, id.clone(), &i18n))
+                    .child(card),
+            );
+        }
+        row.into_any_element()
     }
 
     fn empty_view(&self, state: &EmptyState, cx: &mut Context<Self>) -> impl IntoElement {

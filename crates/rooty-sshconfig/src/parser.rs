@@ -120,6 +120,8 @@ pub struct ConfigSource {
     pub line_ending: LineEnding,
     /// The file starts with a UTF-8 BOM.
     pub has_bom: bool,
+    /// The file was read-only when read (checked again right before every write).
+    pub read_only: bool,
     /// Problems in this file.
     pub problems: Vec<ParseProblem>,
     /// The original bytes when they are not valid UTF-8; such a file is never written.
@@ -259,6 +261,7 @@ impl ConfigSource {
             content_hash,
             line_ending,
             has_bom,
+            read_only: false,
             problems,
             invalid_utf8,
         }
@@ -269,7 +272,9 @@ impl ConfigSource {
     /// # Errors
     /// The file cannot be read.
     pub fn read(path: &Path) -> std::io::Result<Self> {
-        Ok(Self::parse(path, &std::fs::read(path)?))
+        let mut s = Self::parse(path, &std::fs::read(path)?);
+        s.read_only = std::fs::metadata(path)?.permissions().readonly();
+        Ok(s)
     }
 
     /// The file's bytes, reproduced exactly from the lines.
