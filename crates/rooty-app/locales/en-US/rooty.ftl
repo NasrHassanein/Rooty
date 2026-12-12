@@ -159,6 +159,8 @@ dialog-cancel = Cancel
 ## Host details (FR-004, FR-016c).
 details-title = { $host }
 details-defined-in = Defined in { $source }
+details-copy-settings = Copy settings from…
+details-copy-settings-note = Hosts removed from the SSH config in the last 30 days. Copies metrics, appearance, clipboard and paste choices. Saved passwords and connection history are not copied.
 details-hostname = Host name
 details-user = User
 details-port = Port

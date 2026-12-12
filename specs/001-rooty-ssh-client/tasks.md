@@ -285,11 +285,11 @@ description: "Task list for Rooty Desktop SSH Client"
 
 ## Phase 8: Polish & Cross-Cutting Concerns
 
-- [ ] T157 [P] Tests for the per-host data lifecycle (30-day retention, restore on alias return, "Copy settings from…", credentials never moved, future-dated entries kept) in `crates/rooty-settings/tests/orphans.rs` (FR-038)
-- [ ] T158 Implement the per-host data lifecycle and "Copy settings from…" in `crates/rooty-settings/src/orphans.rs` and `crates/rooty-app/src/views/host_details.rs` (FR-038; research R28; data-model.md `HostTerminalPrefs.orphaned_since`)
+- [X] T157 [P] Tests for the per-host data lifecycle (30-day retention, restore on alias return, "Copy settings from…", credentials never moved, future-dated entries kept) in `crates/rooty-settings/tests/orphans.rs` (FR-038)
+- [X] T158 Implement the per-host data lifecycle and "Copy settings from…" in `crates/rooty-settings/src/orphans.rs` and `crates/rooty-app/src/views/host_details.rs` (FR-038; research R28; data-model.md `HostTerminalPrefs.orphaned_since`)
 - [ ] T159 [P] Implement the release-gate performance harness (p95 over ≥ 20 runs) for SC-001, SC-003–SC-005, SC-010–SC-014, incl. the scripted SC-003 run (switcher → ≤ 4 characters → Enter, timed to `ROOTY-PROMPT>`; research R35), in `xtask/src/perf.rs` and `tests/perf/`
 - [ ] T160 [P] Accessibility pass with VoiceOver, Narrator/NVDA, Orca (SC-009) and contrast/200% scaling checks (FR-010b) recorded in `docs/a11y-report.md`
-- [ ] T161 [P] i18n audit: no hard-coded user-facing strings in `crates/rooty-app/src/`; complete `crates/rooty-app/locales/en-US/rooty.ftl` (FR-010c)
+- [X] T161 [P] i18n audit: no hard-coded user-facing strings in `crates/rooty-app/src/`; complete `crates/rooty-app/locales/en-US/rooty.ftl` (FR-010c)
 - [ ] T162 [P] Security review against `specs/001-rooty-ssh-client/checklists/security.md`; write `docs/adr/0012-threat-model.md`
 - [ ] T163 Run quickstart S1–S7 on every platform and package and record results in `docs/release-validation.md` (SC-007)
 - [ ] T164 [P] Finalize `README.md`, `CHANGELOG.md`, and `docs/adr/` (Constitution VII)

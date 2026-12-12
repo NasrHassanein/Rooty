@@ -329,6 +329,7 @@ impl RootView {
                     "SSH config read"
                 );
                 let hosts = loaded.inventory.hosts.clone();
+                this.sync_host_data(&hosts);
                 this.tabs.update(cx, |t, cx| t.config_reloaded(&hosts, cx));
                 this.overview.update(cx, |o, cx| o.set_loaded(loaded, cx));
                 this.apply_metrics(cx);

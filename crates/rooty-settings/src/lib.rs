@@ -5,6 +5,7 @@
 pub mod columns;
 pub mod history;
 pub mod keymap;
+pub mod orphans;
 pub mod paths;
 pub mod policy;
 pub mod profiles;

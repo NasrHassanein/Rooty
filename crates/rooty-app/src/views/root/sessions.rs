@@ -300,6 +300,40 @@ impl RootView {
     }
 
     /// History and saved secrets for the host details of `host`.
+    /// Marks and sweeps per-host data after the SSH config was read (FR-038): aliases that
+    /// left are marked, returning ones are restored, and anything older than 30 days goes.
+    /// An empty config is skipped so a missing file does not start the clock.
+    pub(super) fn sync_host_data(&mut self, hosts: &[rooty_inventory::Host]) {
+        if hosts.is_empty() {
+            return;
+        }
+        let present: std::collections::HashSet<&str> =
+            hosts.iter().map(|h| h.id.as_str()).collect();
+        let in_config = |a: &str| present.contains(a);
+        let now = SystemTime::now();
+        self.state.history.sync_orphans(&in_config, now);
+        self.update_prefs(|p| {
+            rooty_settings::orphans::sync(p, &in_config, now);
+            rooty_settings::orphans::sweep(p, now);
+        });
+    }
+
+    /// Aliases whose settings "Copy settings from…" offers for `host`.
+    fn copy_candidates(&self, host: &str, cx: &Context<Self>) -> Vec<String> {
+        let overview = self.overview.read(cx);
+        let inventory = overview.model().inventory();
+        let in_config = |a: &str| inventory.is_some_and(|i| i.get(a).is_some());
+        rooty_settings::orphans::recently_removed(
+            &self.state.prefs,
+            &[],
+            &in_config,
+            SystemTime::now(),
+        )
+        .into_iter()
+        .filter(|a| a != host)
+        .collect()
+    }
+
     pub(super) fn details_extras(
         &self,
         host: &str,
@@ -338,7 +372,23 @@ impl RootView {
             });
             gpui_component::WindowExt::close_sheet(window, cx);
         });
+        let copy_from = self.copy_candidates(host, cx);
+        let on_copy_from: crate::views::host_details::OnCopyFrom = {
+            let (this, to) = (cx.entity().downgrade(), host.to_owned());
+            Rc::new(move |from, window, cx| {
+                let (from, to) = (from.to_owned(), to.clone());
+                let _ = this.update(cx, |this, cx| {
+                    this.update_prefs(|p| {
+                        rooty_settings::orphans::copy_settings(p, &from, &to);
+                    });
+                    this.apply_metrics(cx);
+                });
+                gpui_component::WindowExt::close_sheet(window, cx);
+            })
+        };
         crate::views::host_details::DetailsExtras {
+            copy_from,
+            on_copy_from: Some(on_copy_from),
             history,
             saved_secrets: crate::views::host_history::saved_secrets_line(&saved, &self.state.i18n),
             on_clear_history: (!records.is_empty()).then_some(on_clear),

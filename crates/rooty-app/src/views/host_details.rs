@@ -35,7 +35,15 @@ pub struct DetailsExtras {
     pub on_clear_history: Option<OnClear>,
     /// Removes the host's saved secrets.
     pub on_remove_secrets: Option<OnClear>,
+    /// Aliases removed from the config in the last 30 days whose settings can be copied
+    /// here ("Copy settings from…", FR-038).
+    pub copy_from: Vec<String>,
+    /// Copies the settings of the given alias onto this host.
+    pub on_copy_from: Option<OnCopyFrom>,
 }
+
+/// Called with the alias whose settings are copied.
+pub type OnCopyFrom = Rc<dyn Fn(&str, &mut Window, &mut App)>;
 
 /// One alert threshold of the host, and whether the host sets it itself (FR-025).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -120,6 +128,40 @@ impl HostDetailsView {
             section = section.child(self.threshold_row(*t, i, i18n));
         }
         Some(section.into_any_element())
+    }
+
+    /// "Copy settings from…": one button per recently removed alias (FR-038).
+    fn copy_from_section(&self, i18n: &I18n) -> Option<gpui::AnyElement> {
+        let on_copy = self.extras.on_copy_from.clone()?;
+        if self.extras.copy_from.is_empty() {
+            return None;
+        }
+        let buttons = self.extras.copy_from.iter().enumerate().map(|(i, alias)| {
+            let (on_copy, from) = (Rc::clone(&on_copy), alias.clone());
+            Button::new(("copy-settings-from", i))
+                .label(SharedString::from(alias.clone()))
+                .on_click(move |_, window, cx| on_copy(&from, window, cx))
+        });
+        Some(
+            div()
+                .id("copy-settings-from")
+                .role(Role::Group)
+                .flex()
+                .flex_col()
+                .gap_1()
+                .child(
+                    div()
+                        .font_weight(gpui::FontWeight::SEMIBOLD)
+                        .child(i18n.tr("details-copy-settings", &[])),
+                )
+                .child(
+                    div()
+                        .text_sm()
+                        .child(i18n.tr("details-copy-settings-note", &[])),
+                )
+                .child(div().flex().flex_wrap().gap_2().children(buttons))
+                .into_any_element(),
+        )
     }
 
     fn threshold_row(&self, t: ThresholdLine, i: usize, i18n: &I18n) -> gpui::AnyElement {
@@ -344,6 +386,7 @@ impl Render for HostDetailsView {
                             .on_click(move |_, window, cx| on_remove(window, cx))
                     })),
             )
+            .children(self.copy_from_section(&i18n))
             .child(host_history::section(
                 &self.extras.history,
                 &i18n,
