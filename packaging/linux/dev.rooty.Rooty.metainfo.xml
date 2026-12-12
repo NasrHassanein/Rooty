@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>dev.rooty.Rooty</id>
+  <name>Rooty</name>
+  <summary>A desktop SSH client built on your own SSH config</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>LicenseRef-proprietary</project_license>
+  <description>
+    <p>Rooty shows every host in your ~/.ssh/config as cards or a list, grouped by tag or domain,
+    with CPU, memory and disk figures read over SSH at an interval you choose. It uses your
+    system OpenSSH, so your keys, agent, jump hosts and known hosts keep working.</p>
+  </description>
+  <launchable type="desktop-id">dev.rooty.Rooty.desktop</launchable>
+  <provides><id>dev.rooty.Rooty.desktop</id></provides>
+  <content_rating type="oars-1.1" />
+  <releases><release version="0.1.0" date="2026-12-12" /></releases>
+</component>

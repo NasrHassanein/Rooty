@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Rooty
+GenericName=SSH client
+Comment=Browse your SSH hosts and open terminals
+Exec=rooty-app %u
+Icon=dev.rooty.Rooty
+Terminal=false
+Categories=Network;RemoteAccess;TerminalEmulator;
+Keywords=ssh;terminal;remote;servers;
+MimeType=x-scheme-handler/rooty;
+StartupWMClass=dev.rooty.Rooty
