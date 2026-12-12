@@ -148,6 +148,7 @@ mod imp {
 
     use super::{Reading, from_pmset};
 
+    #[allow(clippy::unused_async)] // the same signature on every platform
     pub async fn read() -> Reading {
         let low_power = Some(NSProcessInfo::processInfo().isLowPowerModeEnabled());
         let on_battery = std::process::Command::new("pmset")
@@ -169,6 +170,7 @@ mod imp {
 
     use super::{Reading, from_windows};
 
+    #[allow(clippy::unused_async)] // the same signature on every platform
     pub async fn read() -> Reading {
         let mut status = SYSTEM_POWER_STATUS::default();
         // SAFETY: `status` is a valid, writable SYSTEM_POWER_STATUS for the call's duration.
@@ -183,6 +185,7 @@ mod imp {
 mod imp {
     use super::Reading;
 
+    #[allow(clippy::unused_async)] // the same signature on every platform
     pub async fn read() -> Reading {
         Reading::default()
     }

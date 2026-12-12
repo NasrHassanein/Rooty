@@ -187,6 +187,8 @@ fn the_probe_writes_nothing_on_the_host() {
             .unwrap();
         String::from_utf8_lossy(&out.stdout).into_owned()
     };
+    // The first login of a fresh container creates its own files; only later ones count.
+    let _ = probe(&cfg, "target", HostKeyPolicy::Strict);
     let before = (listing("/tmp"), listing("/home/rooty"), listing("/var/tmp"));
     assert!(matches!(
         probe(&cfg, "target", HostKeyPolicy::Strict),
