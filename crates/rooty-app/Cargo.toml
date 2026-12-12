@@ -31,6 +31,7 @@ serde_json.workspace = true
 minisign-verify.workspace = true
 sha2.workspace = true
 toml.workspace = true
+ureq.workspace = true
 file-rotate.workspace = true
 gpui.workspace = true
 gpui_platform.workspace = true

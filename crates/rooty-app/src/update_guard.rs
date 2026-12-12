@@ -216,3 +216,20 @@ pub fn begin_watchdog(data: std::path::PathBuf, version: &'static str) {
         }
     });
 }
+
+/// Applies a staged update before the start is counted (`AppImage`): the new file replaces the
+/// running one and the old one is kept for a rollback.
+pub fn apply_pending(data: &Path, installed: &Path, running: &str, now: SystemTime) {
+    let mut store = open_store(data, now);
+    let mut state = UpdaterState::from_table(store.table());
+    match crate::update_flow::apply_staged(&mut state, data, installed, running) {
+        Ok(Some(version)) => tracing::info!(version, "update applied"),
+        Ok(None) => return,
+        Err(e) => tracing::warn!(error = %e, "could not apply the staged update"),
+    }
+    let table = state.to_table();
+    store.update(|t| *t = table);
+    if let Err(e) = store.flush() {
+        tracing::warn!(error = %e, "could not save the update state");
+    }
+}

@@ -117,6 +117,9 @@ fn early_update_guard(paths: &Paths, install: InstallKind) {
         return;
     }
     let version = env!("CARGO_PKG_VERSION");
+    if let Some(appimage) = std::env::var_os("APPIMAGE").map(std::path::PathBuf::from) {
+        rooty_app::update_guard::apply_pending(&paths.data, &appimage, version, SystemTime::now());
+    }
     let (start, saved) = guard_start(&paths.data, version, SystemTime::now());
     if let Err(e) = saved {
         tracing::warn!(error = %e, "could not save the start count");
