@@ -34,6 +34,7 @@ rooty-sshconfig = { path = "crates/rooty-sshconfig" }
 rooty-inventory = { path = "crates/rooty-inventory" }
 rooty-ssh = { path = "crates/rooty-ssh" }
 rooty-metrics = { path = "crates/rooty-metrics" }
+rooty-launcher = { path = "crates/rooty-launcher" }
 rooty-settings = { path = "crates/rooty-settings" }
 rooty-terminal = { path = "crates/rooty-terminal" }
 

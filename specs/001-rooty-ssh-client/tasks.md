@@ -255,7 +255,7 @@ description: "Task list for Rooty Desktop SSH Client"
 
 - [X] T135 [P] [US5] Contract tests for the update manifest (signature, artifact hash, rotation sequence replay rejection, revoked keys, reinstall notice, skipped versions) in `crates/rooty-app/tests/update_contract.rs` (contracts/update-manifest.md; FR-028, FR-028c, FR-028d)
 - [X] T136 [P] [US5] Tests for start-failure detection and rollback (crash, 60 s watchdog, user quit not counted, two in a row) and opt-out/admin policy/distro-package precedence in `crates/rooty-app/tests/update_rollback.rs` (FR-028a, FR-028b)
-- [ ] T137 [P] [US5] Tests for the Windows launcher (version switch, counter, rollback to previous folder) in `crates/rooty-launcher/tests/launcher.rs` (FR-028a; research R13)
+- [X] T137 [P] [US5] Tests for the Windows launcher (version switch, counter, rollback to previous folder) in `crates/rooty-launcher/tests/launcher.rs` (FR-028a; research R13)
 - [X] T138 [P] [US5] Keymap tests (validation, always-bound actions, duplicates warning, import skip report, export round-trip, presets) in `crates/rooty-settings/tests/keymap.rs` (contracts/keyboard-shortcuts.md; FR-010f)
 - [X] T139 [P] [US5] Tests for Reset (exact deletion list, credentials only when ticked, AppImage link registration removed, `~/.ssh` byte-identical, first-run state) in `crates/rooty-app/tests/reset.rs` (FR-036)
 - [X] T140 [P] [US5] Tests for crash-report consent and field allow-list/redaction in `crates/rooty-app/tests/crash.rs` (FR-030, FR-031)
@@ -267,7 +267,7 @@ description: "Task list for Rooty Desktop SSH Client"
 - [ ] T143 [P] [US5] Implement the tray icon, health indicator, menu, and close-to-tray setting in `crates/rooty-app/src/tray.rs` (FR-017c; research R12)
 - [ ] T144 [US5] Implement the updater (check, verify, stage, apply on restart, key rotation with sequence, reinstall notice) in `crates/rooty-app/src/updater.rs` (FR-028, FR-028c, FR-028d; data-model.md `UpdaterState.current_key`, `UpdaterState.revoked_keys`, `UpdaterState.rotation_sequence`, `UpdaterState.staged_version`, `UpdaterState.previous_version`, `UpdaterState.skipped_versions`, `UpdaterState.reinstall_notice`)
 - [ ] T145 [US5] Implement the early update guard with 60 s watchdog and rollback for macOS and AppImage in `crates/rooty-app/src/update_guard.rs` (FR-028a; research R30; data-model.md `UpdaterState.failed_starts`)
-- [ ] T146 [P] [US5] Implement the Windows launcher in `crates/rooty-launcher/src/main.rs` (FR-028a; research R13)
+- [X] T146 [P] [US5] Implement the Windows launcher in `crates/rooty-launcher/src/main.rs` (FR-028a; research R13)
 - [X] T147 [P] [US5] Implement opt-in crash reporting in `crates/rooty-app/src/crash.rs` (FR-030, FR-031)
 - [X] T148 [P] [US5] Implement keymap storage, validation, import/export, and presets in `crates/rooty-settings/src/keymap.rs` (FR-010f; data-model.md `Keymap.preset`, `Keymap.bindings`)
 - [X] T149 [US5] Implement the Keyboard Shortcuts settings page in `crates/rooty-app/src/views/settings_keymap.rs` (FR-010f)
@@ -277,7 +277,7 @@ description: "Task list for Rooty Desktop SSH Client"
 - [ ] T153 [P] [US5] Package the macOS universal app, notarized DMG, and URL scheme in `packaging/macos/` (FR-026, FR-033a)
 - [ ] T154 [P] [US5] Package the Linux AppImage (self-updating) and deb/rpm (`distro-package`, desktop file with `x-scheme-handler/rooty`) in `packaging/linux/` (FR-026, FR-028b, FR-033a)
 - [ ] T155 [P] [US5] Package the Flatpak (`dev.rooty.Rooty.yml`, finish-args per research R29, `distro-package`), submit to Flathub, and set up the own-repo fallback in `packaging/flatpak/` (FR-026, FR-028b)
-- [ ] T156 [US5] Document data locations per OS and package, and Reset, in `docs/data-locations.md` (FR-036)
+- [X] T156 [US5] Document data locations per OS and package, and Reset, in `docs/data-locations.md` (FR-036)
 
 **Checkpoint**: All stories complete — quickstart S5 passes on every platform
 

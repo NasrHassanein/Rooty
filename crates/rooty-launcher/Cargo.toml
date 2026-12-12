@@ -10,9 +10,15 @@ publish.workspace = true
 name = "Rooty"
 path = "src/main.rs"
 
+[lib]
+name = "rooty_launcher"
+path = "src/lib.rs"
+
 [dependencies]
+toml.workspace = true
 
 [dev-dependencies]
+tempfile.workspace = true
 
 [lints]
 workspace = true

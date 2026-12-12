@@ -152,6 +152,13 @@ pub fn previous_file(data: &Path, version: &str) -> std::path::PathBuf {
 /// Marks the start as successful and deletes the old version's files. Call once the main
 /// window is shown and the settings are loaded.
 pub fn mark_success(data: &Path, now: SystemTime) {
+    // Started by the Windows launcher: it keeps its own count in `launcher.toml`.
+    if let Some(file) = std::env::var_os(rooty_launcher::FILE_ENV).map(std::path::PathBuf::from)
+        && let Some(root) = file.parent()
+        && let Err(e) = rooty_launcher::mark_success(root)
+    {
+        tracing::warn!(error = %e, "could not tell the launcher the start succeeded");
+    }
     let mut store = open_store(data, now);
     let mut state = UpdaterState::from_table(store.table());
     if state.previous_version.is_none() && state.failed_starts == 0 {

@@ -6193,6 +6193,7 @@ dependencies = [
  "objc2-foundation 0.3.2",
  "rooty-fsutil",
  "rooty-inventory",
+ "rooty-launcher",
  "rooty-metrics",
  "rooty-settings",
  "rooty-ssh",
@@ -6238,6 +6239,10 @@ dependencies = [
 [[package]]
 name = "rooty-launcher"
 version = "0.1.0"
+dependencies = [
+ "tempfile",
+ "toml 1.2.3+spec-1.1.0",
+]
 
 [[package]]
 name = "rooty-metrics"

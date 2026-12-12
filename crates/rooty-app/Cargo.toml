@@ -22,6 +22,7 @@ rooty-sshconfig.workspace = true
 rooty-inventory.workspace = true
 rooty-ssh.workspace = true
 rooty-metrics.workspace = true
+rooty-launcher.workspace = true
 rooty-terminal.workspace = true
 url.workspace = true
 notify-debouncer-full.workspace = true
