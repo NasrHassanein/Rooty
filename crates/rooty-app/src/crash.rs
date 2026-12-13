@@ -20,9 +20,10 @@ pub const MAX_FRAME_LEN: usize = 200;
 /// What a frame becomes when it is not on the allow-list.
 pub const DROPPED_FRAME: &str = "<dropped>";
 
-/// Allow-list for a stack frame: Rust path syntax only (letters, digits, `_ : < > { } ( ) & , [ ]
-/// # ' $ . *` and spaces). Slashes, backslashes, `@`, `=`, quotes and everything else are not on
-/// it, so a path, an address with a user, or a value can never ride along in a frame.
+/// Allow-list for a stack frame: Rust path syntax only, meaning letters, digits, spaces and
+/// the punctuation `_:<>{}()&,[]#'$.*`. Slashes, backslashes, `@`, `=`, double quotes and
+/// everything else are not on it, so a path, an address with a user, or a value can never
+/// ride along in a frame.
 #[must_use]
 pub fn frame_allowed(frame: &str) -> bool {
     !frame.is_empty()
