@@ -70,8 +70,13 @@ Checked in the source on 2026-12-12:
    (`keyring::Secret`) that is wiped on drop. The text box in the password dialog and the
    value read from it are GPUI strings the app cannot wipe, and the keyring crate and
    `ssh` keep their own copies (CHK006).
-2. **Crash reports have no explicit field allow-list yet.** Reports are stored locally,
-   capped at 5 and 64 frames, and never uploaded because upload is not wired (CHK025).
+2. **Crash reports are filtered by an allow-list, but it is only tested with samples.** A
+   report has five fixed fields. Every stack frame must be Rust path syntax of at most 200
+   characters or it becomes `<dropped>`; the source location must be a plain `crates/…`
+   path; the version must be plain. On top of that the home folder, user name, host names
+   and IPv4 addresses are removed. IPv6 addresses are not looked for, but the frame
+   allow-list would drop any frame holding one. Reports are capped at 5 and 64 frames and
+   never uploaded because upload is not wired (CHK025).
 3. **The updater is not wired to a schedule or to real release keys**, so the update path
    is verified in tests only.
 4. **Not reviewed**: jump-host and `@cert-authority` handling (CHK014–CHK015), hyperlink

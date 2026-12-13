@@ -15,6 +15,30 @@ pub const PENDING_DIR: &str = "crash-reports";
 pub const MAX_PENDING: usize = 5;
 /// Frames beyond this many are dropped.
 pub const MAX_FRAMES: usize = 64;
+/// A frame longer than this is replaced, however harmless it looks.
+pub const MAX_FRAME_LEN: usize = 200;
+/// What a frame becomes when it is not on the allow-list.
+pub const DROPPED_FRAME: &str = "<dropped>";
+
+/// Allow-list for a stack frame: Rust path syntax only (letters, digits, `_ : < > { } ( ) & , [ ]
+/// # ' $ . *` and spaces). Slashes, backslashes, `@`, `=`, quotes and everything else are not on
+/// it, so a path, an address with a user, or a value can never ride along in a frame.
+#[must_use]
+pub fn frame_allowed(frame: &str) -> bool {
+    !frame.is_empty()
+        && frame.len() <= MAX_FRAME_LEN
+        && frame
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || " _:<>{}()&,[]#'$.*".contains(c))
+}
+
+/// Allow-list for a version: digits, letters, `.`, `-`, `+`.
+fn version_allowed(v: &str) -> bool {
+    !v.is_empty()
+        && v.len() <= 40
+        && v.chars()
+            .all(|c| c.is_ascii_alphanumeric() || ".-+".contains(c))
+}
 
 /// Whether crash data may be collected at all: only after an explicit "on".
 #[must_use]
@@ -101,7 +125,10 @@ pub struct Report {
 fn relative_source(path: &str) -> Option<String> {
     let path = path.replace('\\', "/");
     let start = path.find("crates/")?;
-    Some(path[start..].to_owned())
+    let rel = &path[start..];
+    rel.chars()
+        .all(|c| c.is_ascii_alphanumeric() || "_-./".contains(c))
+        .then(|| rel.to_owned())
 }
 
 /// Function names from `std::backtrace::Backtrace` text (`   3: name`, then `at file:line`).
@@ -129,13 +156,24 @@ impl Report {
         r: &Redactions,
     ) -> Self {
         Self {
-            app_version: version.to_owned(),
+            app_version: if version_allowed(version) {
+                version.to_owned()
+            } else {
+                "unknown".to_owned()
+            },
             os: std::env::consts::OS.to_owned(),
             arch: std::env::consts::ARCH.to_owned(),
             location: location.and_then(|(f, l)| relative_source(f).map(|f| format!("{f}:{l}"))),
             frames: frames_of(backtrace)
                 .into_iter()
                 .map(|f| redact(&f, r))
+                .map(|f| {
+                    if frame_allowed(&f) {
+                        f
+                    } else {
+                        DROPPED_FRAME.to_owned()
+                    }
+                })
                 .collect(),
         }
     }

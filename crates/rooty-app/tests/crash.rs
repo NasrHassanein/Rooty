@@ -131,3 +131,43 @@ fn only_the_newest_few_unsent_reports_are_kept() {
         "{kept:?}"
     );
 }
+
+#[test]
+fn a_frame_outside_the_allow_list_is_dropped_not_sent() {
+    use rooty_app::crash::{DROPPED_FRAME, MAX_FRAME_LEN, frame_allowed};
+    assert!(frame_allowed("rooty_app::views::root::RootView::new"));
+    assert!(frame_allowed(
+        "<alloc::vec::Vec<T> as core::ops::Drop>::drop"
+    ));
+    assert!(frame_allowed("rooty_app::main::{{closure}}"));
+    for bad in [
+        "",
+        "/home/bob/x",
+        "C:\\Users\\bob\\x",
+        "bob@example.org",
+        "key=hunter2",
+        "say \"hello\"",
+        &"a".repeat(MAX_FRAME_LEN + 1),
+    ] {
+        assert!(!frame_allowed(bad), "{bad:?}");
+    }
+    // Something the deny-list does not know (a user name that is not configured) still cannot pass.
+    let trace = "   0: ok::frame\n   1: secret=/srv/bob/key\n";
+    let report = Report::from_panic("0.1.0", None, trace, &who());
+    assert_eq!(report.frames, ["ok::frame", DROPPED_FRAME]);
+}
+
+#[test]
+fn version_and_location_must_be_plain() {
+    let report = Report::from_panic(
+        "0.1.0 bob@host",
+        Some(("/x/crates/a b/c.rs", 3)),
+        TRACE,
+        &who(),
+    );
+    assert_eq!(report.app_version, "unknown");
+    assert_eq!(report.location, None);
+    let ok = Report::from_panic("1.2.3-rc.1+7", Some(("crates/a/b.rs", 3)), TRACE, &who());
+    assert_eq!(ok.app_version, "1.2.3-rc.1+7");
+    assert_eq!(ok.location.as_deref(), Some("crates/a/b.rs:3"));
+}
