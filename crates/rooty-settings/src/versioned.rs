@@ -75,6 +75,9 @@ pub struct VersionedFile {
     blocked: Option<String>,
 }
 
+/// Largest settings file that is read; real ones are a few kilobytes.
+pub const MAX_FILE_BYTES: u64 = 8 * 1024 * 1024;
+
 impl VersionedFile {
     /// A file at `path` whose current schema is `supported` (at least 1).
     #[must_use]
@@ -139,6 +142,10 @@ impl VersionedFile {
     ) -> (Table, LoadOutcome) {
         self.newer_on_disk = false;
         self.blocked = None;
+        // Settings files are untrusted input (CHK019): a huge one is set aside, not read.
+        if fs::metadata(&self.path).is_ok_and(|m| m.len() > MAX_FILE_BYTES) {
+            return self.corrupt(now, format!("is larger than {MAX_FILE_BYTES} bytes"));
+        }
         let text = match fs::read(&self.path) {
             Ok(bytes) => bytes,
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => {

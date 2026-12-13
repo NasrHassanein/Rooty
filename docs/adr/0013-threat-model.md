@@ -79,8 +79,24 @@ Checked in the source on 2026-12-12:
    never uploaded because upload is not wired (CHK025).
 3. **The updater is not wired to a schedule or to real release keys**, so the update path
    is verified in tests only.
-4. **Not reviewed**: jump-host and `@cert-authority` handling (CHK014–CHK015), hyperlink
-   scheme policy (CHK022), TOCTOU on the config write (CHK018), file size limits on
-   settings files (CHK019). Each needs a reviewer decision.
+4. **Reviewed by the author, not yet by a second person** (CHK014, CHK015, CHK018,
+   CHK019, CHK022). Findings:
+   - *Jump hosts and certificates (CHK014, CHK015).* Rooty never reads or writes
+     known-hosts entries (research R1). `ssh` checks every hop, including `ProxyJump`
+     hops, and `@cert-authority` and `@revoked` lines. Rooty only reads the failure text
+     (`host_keys.rs`). A changed or unknown key on a middle hop therefore stops the session
+     or probe with `ssh`'s own message; the text may name the middle host, and Rooty shows
+     it as an unreachable hop or a host-key failure. Accepted: delegated to OpenSSH.
+   - *Check-then-write on the config (CHK018).* The hash check and the atomic rename are
+     separate steps, so another program's edit inside that gap is overwritten. The backup
+     taken just before the write keeps the older content, so nothing is lost for good. The
+     rename replaces a symlink swapped in at the target rather than following it. An
+     attacker who can write to `~/.ssh` is out of scope (see Attackers). Accepted.
+   - *Settings files (CHK019).* Files over 8 MiB are set aside as corrupt and never read.
+     Parse failures also set the file aside (FR-035). Other numeric fields are not
+     range-checked everywhere; that is not reviewed.
+   - *Hyperlinks (CHK022).* `hyperlink_openable` allows only `http` and `https`. The
+     terminal view does not open links yet, so the policy is tested but not used by any
+     UI. Whoever wires link opening must call it after showing the full target.
 5. **Windows and macOS code paths** (named pipe permissions, Keychain, Credential Manager)
    were compiled and tested in CI only, never run by a person.

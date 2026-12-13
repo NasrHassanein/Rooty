@@ -187,3 +187,19 @@ fn failed_save_leaves_previous_file_unchanged() {
         "schema_version = 1\nx = 1\n"
     );
 }
+
+#[test]
+fn an_oversized_file_is_set_aside_unread() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("settings.toml");
+    let big = vec![b'#'; usize::try_from(rooty_settings::versioned::MAX_FILE_BYTES).unwrap() + 1];
+    fs::write(&path, big).unwrap();
+    let mut f = VersionedFile::new(&path, 1);
+    let (t, outcome) = f.load(now(), no_upgrade);
+    assert_eq!(t.len(), 0);
+    assert!(
+        matches!(outcome, LoadOutcome::Corrupt { kept: Some(_), .. }),
+        "{outcome:?}"
+    );
+    assert!(!path.exists());
+}

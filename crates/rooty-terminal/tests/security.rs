@@ -154,3 +154,29 @@ fn the_preview_shows_hidden_characters() {
     assert_eq!(preview(&many), "1\n2\n3\n4\n5\n…");
     assert!(preview(&"y".repeat(300)).ends_with('…'));
 }
+
+#[test]
+fn only_web_links_may_be_opened() {
+    use rooty_terminal::core::policy::hyperlink_openable;
+    for ok in [
+        "https://example.com/a",
+        "HTTP://example.com",
+        "http://10.0.0.1:8080/x",
+    ] {
+        assert!(hyperlink_openable(ok), "{ok}");
+    }
+    for bad in [
+        "file:///etc/passwd",
+        "ssh://host",
+        "rooty://open/prod",
+        "javascript:alert(1)",
+        "mailto:a@b.c",
+        "https://",
+        "https:///etc",
+        "example.com",
+        " ",
+        "",
+    ] {
+        assert!(!hyperlink_openable(bad), "{bad}");
+    }
+}

@@ -16,6 +16,7 @@ All notable changes to Rooty are recorded here. The format follows
 - Settings, keyboard shortcuts, themes, tray rules, update verification and rollback,
   crash and reset handling, and per-host data retention with "Copy settings from…".
 - Crash reports keep only an allow-list of fields and frame text.
+- Settings files over 8 MiB are set aside unread; a link-opening policy allows only http and https.
 - Packaging skeletons for Linux, macOS, Windows and Flatpak, and a headless performance
   harness (`cargo xtask perf`).
 

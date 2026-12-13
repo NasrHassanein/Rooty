@@ -197,3 +197,19 @@ pub fn hyperlink_target(uri: &str) -> Option<String> {
     let clean: String = uri.chars().filter(|c| !c.is_control()).collect();
     (!clean.trim().is_empty()).then_some(clean)
 }
+
+/// Whether a hyperlink may be opened at all, after the user confirmed it: only `http` and
+/// `https`. `file:`, `ssh:`, `rooty:` and any custom scheme are shown but never opened, since
+/// they could start another program or read a local file on the strength of terminal output.
+#[must_use]
+pub fn hyperlink_openable(uri: &str) -> bool {
+    let Some(clean) = hyperlink_target(uri) else {
+        return false;
+    };
+    let Some((scheme, rest)) = clean.trim().split_once("://") else {
+        return false;
+    };
+    matches!(scheme.to_ascii_lowercase().as_str(), "http" | "https")
+        && !rest.is_empty()
+        && !rest.starts_with('/')
+}
