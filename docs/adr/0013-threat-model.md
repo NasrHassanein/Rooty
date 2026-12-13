@@ -65,8 +65,11 @@ Checked in the source on 2026-12-12:
 
 ## Known gaps (to resolve or accept before release)
 
-1. **Secrets in memory are not zeroed.** There is no `zeroize` use; a typed secret lives as
-   an ordinary `String` until freed (CHK006).
+1. **Secrets in memory are only partly zeroed.** The askpass path (keyring lookup, broker,
+   prompt reply, wire text, save offer) holds secrets in a `Zeroizing<String>`
+   (`keyring::Secret`) that is wiped on drop. The text box in the password dialog and the
+   value read from it are GPUI strings the app cannot wipe, and the keyring crate and
+   `ssh` keep their own copies (CHK006).
 2. **Crash reports have no explicit field allow-list yet.** Reports are stored locally,
    capped at 5 and 64 frames, and never uploaded because upload is not wired (CHK025).
 3. **The updater is not wired to a schedule or to real release keys**, so the update path

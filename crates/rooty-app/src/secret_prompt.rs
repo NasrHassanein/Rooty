@@ -7,6 +7,7 @@ use std::time::Duration;
 
 use rooty_ssh::askpass::SecretPrompt;
 use rooty_ssh::keyring::Account;
+use rooty_ssh::keyring::Secret;
 
 /// Longest wait for the user before `ssh` is told "no secret" (it then fails the login).
 pub const ANSWER_TIMEOUT: Duration = Duration::from_secs(300);
@@ -20,12 +21,12 @@ pub struct SecretRequest {
     pub account: Account,
     /// The prompt text `ssh` printed.
     pub prompt: String,
-    reply: mpsc::SyncSender<Option<String>>,
+    reply: mpsc::SyncSender<Option<Secret>>,
 }
 
 impl SecretRequest {
     /// Answers the question. Dropping the request without answering means "cancelled".
-    pub fn answer(self, secret: Option<String>) {
+    pub fn answer(self, secret: Option<Secret>) {
         let _ = self.reply.send(secret);
     }
 }
@@ -47,7 +48,7 @@ impl UiPrompt {
 }
 
 impl SecretPrompt for UiPrompt {
-    fn ask(&self, host: &str, account: &Account, prompt: &str) -> Option<String> {
+    fn ask(&self, host: &str, account: &Account, prompt: &str) -> Option<Secret> {
         let (reply, answer) = mpsc::sync_channel(1);
         let request = SecretRequest {
             host: host.to_owned(),

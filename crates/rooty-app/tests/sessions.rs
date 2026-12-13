@@ -15,8 +15,14 @@ use rooty_ssh::keyring::{Account, SecretStore, StoreError};
 struct Memory(Mutex<HashMap<String, String>>);
 
 impl SecretStore for Memory {
-    fn get(&self, account: &Account) -> Result<Option<String>, StoreError> {
-        Ok(self.0.lock().unwrap().get(&account.name()).cloned())
+    fn get(&self, account: &Account) -> Result<Option<rooty_ssh::keyring::Secret>, StoreError> {
+        Ok(self
+            .0
+            .lock()
+            .unwrap()
+            .get(&account.name())
+            .cloned()
+            .map(Into::into))
     }
     fn set(&self, account: &Account, secret: &str) -> Result<(), StoreError> {
         self.0.lock().unwrap().insert(account.name(), secret.into());

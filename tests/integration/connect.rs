@@ -216,7 +216,12 @@ struct TypedPassword {
 }
 
 impl SecretPrompt for TypedPassword {
-    fn ask(&self, host: &str, account: &Account, _prompt: &str) -> Option<String> {
+    fn ask(
+        &self,
+        host: &str,
+        account: &Account,
+        _prompt: &str,
+    ) -> Option<rooty_ssh::keyring::Secret> {
         assert_eq!(
             account,
             &Account::Password {
@@ -224,14 +229,14 @@ impl SecretPrompt for TypedPassword {
             }
         );
         self.asked.fetch_add(1, Ordering::SeqCst);
-        Some(self.answer.to_owned())
+        Some(self.answer.to_owned().into())
     }
 }
 
 struct NoStore;
 
 impl SecretStore for NoStore {
-    fn get(&self, _: &Account) -> Result<Option<String>, StoreError> {
+    fn get(&self, _: &Account) -> Result<Option<rooty_ssh::keyring::Secret>, StoreError> {
         Ok(None)
     }
     fn set(&self, _: &Account, _: &str) -> Result<(), StoreError> {

@@ -225,7 +225,7 @@ impl RootView {
     fn offer_save(
         &self,
         account: Account,
-        secret: String,
+        secret: rooty_ssh::keyring::Secret,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {

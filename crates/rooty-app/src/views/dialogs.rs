@@ -134,7 +134,7 @@ pub fn secret(window: &mut Window, cx: &mut App, i18n: &I18n, request: SecretReq
         Rc::new(move |cx: &mut App| {
             let value = input.read(cx).value().to_string();
             if let Some(r) = pending.borrow_mut().take() {
-                r.answer(Some(value));
+                r.answer(Some(rooty_ssh::keyring::Secret::new(value)));
             }
         })
     };

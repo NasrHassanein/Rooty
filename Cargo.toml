@@ -28,6 +28,7 @@ publish = false
 # docs/adr/0012-gpui-stack-and-msrv.md because gpui-pre 0.3.16 needs it).
 # Member crates reference these with `workspace = true` and only list what they use.
 [workspace.dependencies]
+zeroize = { version = "1", features = ["serde"] }
 # Internal crates
 rooty-fsutil = { path = "crates/rooty-fsutil" }
 rooty-sshconfig = { path = "crates/rooty-sshconfig" }

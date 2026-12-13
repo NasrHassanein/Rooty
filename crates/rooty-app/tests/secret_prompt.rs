@@ -21,10 +21,13 @@ fn the_ui_answer_is_returned() {
         let req = rx.recv_blocking().unwrap();
         assert_eq!(req.host, "web1");
         assert_eq!(req.prompt, "Password: ");
-        req.answer(Some("s3cret".into()));
+        req.answer(Some("s3cret".to_owned().into()));
     });
     assert_eq!(
-        prompt.ask("web1", &account(), "Password: ").as_deref(),
+        prompt
+            .ask("web1", &account(), "Password: ")
+            .as_deref()
+            .map(String::as_str),
         Some("s3cret")
     );
     ui.join().unwrap();

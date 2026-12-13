@@ -15,7 +15,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 use interprocess::local_socket::{ListenerOptions, Name, Stream, prelude::*};
 use serde::{Deserialize, Serialize};
 
-use crate::keyring::{Account, Credentials, SecretStore, classify_prompt};
+use crate::keyring::{Account, Credentials, Secret, SecretStore, classify_prompt};
 
 /// Env var holding the per-session token; its presence selects helper mode.
 pub const TOKEN_ENV: &str = "ROOTY_ASKPASS_TOKEN";
@@ -81,7 +81,7 @@ pub struct Reply {
     /// Protocol version, 1.
     pub v: u32,
     /// The secret, or `None` to refuse (the helper exits 1).
-    pub secret: Option<String>,
+    pub secret: Option<Secret>,
 }
 
 /// Whether this process was started by `ssh` as askpass (checked before single-instance).
@@ -103,20 +103,24 @@ pub fn run_helper(prompt: &str, env: &dyn Fn(&str) -> Option<String>, out: &mut 
     };
     match ask(&socket, &req) {
         Ok(Some(secret)) => {
-            let ok = writeln!(out, "{secret}").and_then(|()| out.flush()).is_ok();
+            let ok = out
+                .write_all(secret.as_bytes())
+                .and_then(|()| out.write_all(b"\n"))
+                .and_then(|()| out.flush())
+                .is_ok();
             i32::from(!ok)
         }
         _ => 1,
     }
 }
 
-fn ask(endpoint: &str, req: &Request) -> std::io::Result<Option<String>> {
+fn ask(endpoint: &str, req: &Request) -> std::io::Result<Option<Secret>> {
     let mut conn = BufReader::new(Stream::connect(socket_name(endpoint)?)?);
     let mut line = serde_json::to_string(req).map_err(std::io::Error::other)?;
     line.push('\n');
     conn.get_mut().write_all(line.as_bytes())?;
     conn.get_mut().flush()?;
-    let mut answer = String::new();
+    let mut answer = Secret::default();
     conn.read_line(&mut answer)?;
     let reply: Reply = serde_json::from_str(answer.trim_end()).map_err(std::io::Error::other)?;
     Ok(reply.secret.filter(|_| reply.v == 1))
@@ -140,7 +144,7 @@ fn socket_name(endpoint: &str) -> std::io::Result<Name<'static>> {
 /// The UI's own secret prompt: returns what the user typed, `None` if cancelled.
 pub trait SecretPrompt: Send + Sync {
     /// Asks for the secret of `account` for a session of `host`, showing `prompt`.
-    fn ask(&self, host: &str, account: &Account, prompt: &str) -> Option<String>;
+    fn ask(&self, host: &str, account: &Account, prompt: &str) -> Option<Secret>;
 }
 
 #[derive(Default)]
@@ -149,7 +153,7 @@ struct SessionState {
     /// Accounts already looked up in the store during this connection attempt.
     store_tried: Vec<Account>,
     /// The last secret the user typed (offered for saving once connected).
-    typed: Option<(Account, String)>,
+    typed: Option<(Account, Secret)>,
     /// When the last prompt was answered.
     answered_at: Option<std::time::Instant>,
 }
@@ -200,7 +204,7 @@ impl Broker {
 
     /// Ends the token (the session connected or ended) and returns the secret typed during
     /// it, for the "Save in system keychain?" offer (only if the session connected).
-    pub fn revoke(&self, token: &Token) -> Option<(Account, String)> {
+    pub fn revoke(&self, token: &Token) -> Option<(Account, Secret)> {
         self.lock().remove(token).and_then(|s| s.typed)
     }
 
@@ -210,7 +214,7 @@ impl Broker {
         &self,
         token: &Token,
         settled: std::time::Duration,
-    ) -> Option<(Account, String)> {
+    ) -> Option<(Account, Secret)> {
         let mut sessions = self.lock();
         let s = sessions.get_mut(token)?;
         if s.answered_at.is_some_and(|t| t.elapsed() >= settled) {
@@ -237,7 +241,7 @@ impl Broker {
 
     /// Answers one helper request; `None` refuses.
     #[must_use]
-    pub fn answer(&self, req: &Request) -> Option<String> {
+    pub fn answer(&self, req: &Request) -> Option<Secret> {
         if req.v != 1 {
             return None;
         }
@@ -391,7 +395,9 @@ fn serve(conn: Stream, broker: &Broker) {
         .filter(|n| *n <= MAX_REQUEST_BYTES)
         .and_then(|_| serde_json::from_str::<Request>(line.trim_end()).ok())
         .and_then(|req| broker.answer(&req));
-    if let Ok(mut text) = serde_json::to_string(&Reply { v: 1, secret }) {
+    if let Ok(text) = serde_json::to_string(&Reply { v: 1, secret }) {
+        // The reply text contains the secret, so it is wiped too.
+        let mut text = Secret::new(text);
         text.push('\n');
         let _ = reader.get_mut().write_all(text.as_bytes());
         let _ = reader.get_mut().flush();

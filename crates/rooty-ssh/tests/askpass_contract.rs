@@ -25,12 +25,18 @@ struct Store {
 }
 
 impl SecretStore for Store {
-    fn get(&self, a: &Account) -> Result<Option<String>, StoreError> {
+    fn get(&self, a: &Account) -> Result<Option<rooty_ssh::keyring::Secret>, StoreError> {
         self.gets.fetch_add(1, Ordering::SeqCst);
         if *self.locked.lock().unwrap() {
             return Err(StoreError::Locked);
         }
-        Ok(self.secrets.lock().unwrap().get(&a.name()).cloned())
+        Ok(self
+            .secrets
+            .lock()
+            .unwrap()
+            .get(&a.name())
+            .cloned()
+            .map(Into::into))
     }
     fn set(&self, a: &Account, s: &str) -> Result<(), StoreError> {
         self.secrets.lock().unwrap().insert(a.name(), s.into());
@@ -52,9 +58,14 @@ struct Prompt {
 }
 
 impl SecretPrompt for Prompt {
-    fn ask(&self, _host: &str, _account: &Account, _prompt: &str) -> Option<String> {
+    fn ask(
+        &self,
+        _host: &str,
+        _account: &Account,
+        _prompt: &str,
+    ) -> Option<rooty_ssh::keyring::Secret> {
         self.asked.fetch_add(1, Ordering::SeqCst);
-        self.typed.lock().unwrap().clone()
+        self.typed.lock().unwrap().clone().map(Into::into)
     }
 }
 
@@ -81,7 +92,7 @@ fn setup(
     }
     let creds = Arc::new(Mutex::new(creds));
     let prompt = Arc::new(Prompt {
-        typed: Mutex::new(Some("typed-secret".into())),
+        typed: Mutex::new(Some("typed-secret".to_owned())),
         asked: AtomicUsize::new(0),
     });
     let broker = Arc::new(Broker::new(
@@ -116,9 +127,15 @@ fn tokens_are_random_256_bit_hex() {
 fn saved_secrets_answer_once_then_the_user_is_asked() {
     let (broker, store, prompt, _) = setup(Some("saved-secret"));
     let t = broker.register("web1").unwrap();
-    assert_eq!(broker.answer(&req(&t, PW)).as_deref(), Some("saved-secret"));
+    assert_eq!(
+        broker.answer(&req(&t, PW)).as_deref().map(String::as_str),
+        Some("saved-secret")
+    );
     // Saved secret was wrong: ssh asks again; the user is asked instead of looping.
-    assert_eq!(broker.answer(&req(&t, PW)).as_deref(), Some("typed-secret"));
+    assert_eq!(
+        broker.answer(&req(&t, PW)).as_deref().map(String::as_str),
+        Some("typed-secret")
+    );
     assert_eq!(prompt.asked.load(Ordering::SeqCst), 1);
     assert_eq!(store.gets.load(Ordering::SeqCst), 1);
     assert_eq!(
@@ -127,7 +144,7 @@ fn saved_secrets_answer_once_then_the_user_is_asked() {
             Account::Password {
                 host: "web1".into()
             },
-            "typed-secret".into()
+            "typed-secret".to_owned().into()
         )),
         "typed secret offered for saving after connecting"
     );
@@ -143,8 +160,14 @@ fn a_locked_store_is_tried_once_then_falls_back() {
     let (broker, store, prompt, creds) = setup(Some("saved-secret"));
     *store.locked.lock().unwrap() = true;
     let t = broker.register("web1").unwrap();
-    assert_eq!(broker.answer(&req(&t, PW)).as_deref(), Some("typed-secret"));
-    assert_eq!(broker.answer(&req(&t, PW)).as_deref(), Some("typed-secret"));
+    assert_eq!(
+        broker.answer(&req(&t, PW)).as_deref().map(String::as_str),
+        Some("typed-secret")
+    );
+    assert_eq!(
+        broker.answer(&req(&t, PW)).as_deref().map(String::as_str),
+        Some("typed-secret")
+    );
     assert_eq!(
         store.gets.load(Ordering::SeqCst),
         1,
@@ -164,7 +187,7 @@ fn a_locked_store_is_tried_once_then_falls_back() {
     broker.new_attempt(&t);
     *store.locked.lock().unwrap() = false;
     assert_eq!(
-        broker.answer(&req(&t, PW)).as_deref(),
+        broker.answer(&req(&t, PW)).as_deref().map(String::as_str),
         Some("saved-secret"),
         "a new attempt may try again"
     );
@@ -282,7 +305,10 @@ fn a_typed_secret_is_offered_once_it_has_settled() {
     let (broker, _, _, _) = setup(None);
     let t = broker.register("web1").unwrap();
     assert!(!broker.has_typed(&t));
-    assert_eq!(broker.answer(&req(&t, PW)).as_deref(), Some("typed-secret"));
+    assert_eq!(
+        broker.answer(&req(&t, PW)).as_deref().map(String::as_str),
+        Some("typed-secret")
+    );
     assert!(broker.has_typed(&t));
     assert_eq!(
         broker.take_settled(&t, std::time::Duration::from_secs(3600)),
@@ -290,7 +316,10 @@ fn a_typed_secret_is_offered_once_it_has_settled() {
         "not yet settled: ssh may still ask again"
     );
     let taken = broker.take_settled(&t, std::time::Duration::ZERO);
-    assert_eq!(taken.map(|(_, s)| s).as_deref(), Some("typed-secret"));
+    assert_eq!(
+        taken.map(|(_, s)| s).as_deref().map(String::as_str),
+        Some("typed-secret")
+    );
     assert_eq!(
         broker.take_settled(&t, std::time::Duration::ZERO),
         None,

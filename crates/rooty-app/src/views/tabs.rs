@@ -75,7 +75,7 @@ pub enum TabsEvent {
         /// For what.
         account: Account,
         /// The secret.
-        secret: String,
+        secret: rooty_ssh::keyring::Secret,
     },
     /// A session was refused because the host's key changed (notice, FR-016b).
     HostKeyChanged {

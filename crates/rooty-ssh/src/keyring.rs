@@ -111,13 +111,16 @@ pub enum StoreError {
     Locked,
 }
 
+/// A secret held in memory: overwritten with zeros when dropped (security checklist CHK006).
+pub type Secret = zeroize::Zeroizing<String>;
+
 /// A credential store (the OS one, or a fake in tests).
 pub trait SecretStore {
     /// The saved secret, `None` if there is none.
     ///
     /// # Errors
     /// The store is unavailable or locked.
-    fn get(&self, account: &Account) -> Result<Option<String>, StoreError>;
+    fn get(&self, account: &Account) -> Result<Option<Secret>, StoreError>;
     /// Saves a secret.
     ///
     /// # Errors
@@ -153,9 +156,9 @@ impl OsStore {
 }
 
 impl SecretStore for OsStore {
-    fn get(&self, account: &Account) -> Result<Option<String>, StoreError> {
+    fn get(&self, account: &Account) -> Result<Option<Secret>, StoreError> {
         match Self::entry(account)?.get_password() {
-            Ok(s) => Ok(Some(s)),
+            Ok(s) => Ok(Some(Secret::new(s))),
             Err(keyring::Error::NoEntry) => Ok(None),
             Err(e) => Err(map_error(&e)),
         }
@@ -263,7 +266,7 @@ impl Credentials {
     /// The saved secret for an askpass prompt. Any failure (locked, cancelled unlock,
     /// unavailable) is a miss: the user is prompted and the entry is left unchanged.
     #[must_use]
-    pub fn lookup(&self, store: &dyn SecretStore, account: &Account) -> Option<String> {
+    pub fn lookup(&self, store: &dyn SecretStore, account: &Account) -> Option<Secret> {
         if !self.saved.contains(account) {
             return None;
         }

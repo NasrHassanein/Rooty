@@ -29,10 +29,15 @@ impl Fake {
 }
 
 impl SecretStore for Fake {
-    fn get(&self, a: &Account) -> Result<Option<String>, StoreError> {
+    fn get(&self, a: &Account) -> Result<Option<rooty_ssh::keyring::Secret>, StoreError> {
         self.gets.set(self.gets.get() + 1);
         self.check()?;
-        Ok(self.secrets.borrow().get(&a.name()).cloned())
+        Ok(self
+            .secrets
+            .borrow()
+            .get(&a.name())
+            .cloned()
+            .map(Into::into))
     }
     fn set(&self, a: &Account, s: &str) -> Result<(), StoreError> {
         self.check()?;
@@ -110,7 +115,10 @@ fn save_list_and_remove() {
     c.save(&store, pw("web1"), "s3cret").unwrap();
     c.save(&store, pp("old", "/k"), "pass").unwrap();
     assert!(c.has_any("web1"));
-    assert_eq!(c.lookup(&store, &pw("web1")).as_deref(), Some("s3cret"));
+    assert_eq!(
+        c.lookup(&store, &pw("web1")).as_deref().map(String::as_str),
+        Some("s3cret")
+    );
     let listed = c.list(&|h: &str| h == "web1");
     assert_eq!(listed.len(), 2);
     assert!(
@@ -151,7 +159,10 @@ fn locked_or_unavailable_stores_are_a_miss_that_changes_nothing() {
     assert!(c.remove(&store, &pw("web1")).is_err());
     assert!(c.has_any("web1"), "the entry is not touched");
     store.locked.set(false);
-    assert_eq!(c.lookup(&store, &pw("web1")).as_deref(), Some("s3cret"));
+    assert_eq!(
+        c.lookup(&store, &pw("web1")).as_deref().map(String::as_str),
+        Some("s3cret")
+    );
     store.unavailable.set(true);
     assert!(
         matches!(store.status(), Err(StoreError::Unavailable(_))),
